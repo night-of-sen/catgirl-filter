@@ -1451,6 +1451,88 @@
     }
   }
 
+
+  // 头部边描（参考图：不规则粗墨线勾头发外轮廓，断续手绘感，非闭合椭圆）
+  function drawHeadOutline(c, p, rx, ry) {
+    const ink = 'rgba(26, 20, 24, 0.85)';
+    c.save();
+    c.strokeStyle = ink;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    const rand = makeRng(517);
+    // 沿头发外轮廓的断续粗描：分段贝塞尔 + 随机抖动
+    const pts = [];
+    const N = 26;
+    for (let i = 0; i <= N; i++) {
+      const a = Math.PI * (0.92 - 0.84 * (i / N)); // 左下 -> 顶 -> 右下
+      const wob = 1 + (rand() - 0.5) * 0.025;
+      pts.push({ x: Math.cos(a) * rx * 1.10 * wob, y: -Math.sin(a) * ry * 1.04 * wob + ry * 0.10 });
+    }
+    c.lineWidth = p.lw * 2.1;
+    for (let i = 0; i < N; i++) {
+      if (i === 6 || i === 19) continue; // 断笔
+      c.beginPath();
+      c.moveTo(pts[i].x, pts[i].y);
+      const mx = (pts[i].x + pts[i+1].x) / 2 + (rand() - 0.5) * 3;
+      const my = (pts[i].y + pts[i+1].y) / 2 + (rand() - 0.5) * 3;
+      c.quadraticCurveTo(mx, my, pts[i+1].x, pts[i+1].y);
+      c.stroke();
+    }
+    // 两侧发尾外缘粗描（垂到胸前）
+    for (const side of [-1, 1]) {
+      c.lineWidth = p.lw * 1.9;
+      c.beginPath();
+      c.moveTo(side * rx * 1.06, ry * 0.18);
+      c.bezierCurveTo(side * rx * 1.18, ry * 0.75, side * rx * 1.05, ry * 1.25, side * rx * 0.88, ry * 1.62);
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  // 厚眼线 + 眼尾上挑 + 下睫毛（参考图标志，贴合真实眼睛位置）
+  function drawThickEyeliner(c, p, rx, ry) {
+    const ink = 'rgba(22, 16, 20, 0.94)';
+    for (let i = 0; i < 2; i++) {
+      const side = i === 0 ? -1 : 1;
+      const ex = eyes[i].x - head.x;
+      const ey = eyes[i].y - head.y;
+      const ew = rx * 0.21;   // 眼宽半幅
+      const eh = rx * 0.21;   // 眼高
+      // 上眼线：内眼角细 -> 眼尾粗并上挑成翼
+      drawTaperedCubic(c,
+        { x: ex - side * ew, y: ey + eh * 0.15 },
+        { x: ex - side * ew * 0.25, y: ey - eh * 1.05 },
+        { x: ex + side * ew * 0.72, y: ey - eh * 1.02 },
+        { x: ex + side * ew * 1.30, y: ey - eh * 0.85 },
+        p.lw * 3.4, ink, 'spindle', 20);
+      // 下眼线：细弧
+      drawTaperedCubic(c,
+        { x: ex - side * ew * 0.92, y: ey + eh * 0.30 },
+        { x: ex - side * ew * 0.30, y: ey + eh * 0.98 },
+        { x: ex + side * ew * 0.55, y: ey + eh * 0.95 },
+        { x: ex + side * ew * 1.05, y: ey + eh * 0.28 },
+        p.lw * 1.5, ink, 'spindle', 18);
+      // 眼尾睫毛三根
+      for (let k = 0; k < 3; k++) {
+        const bx = ex + side * ew * (0.78 + k * 0.20);
+        const by = ey - eh * (0.82 - k * 0.16);
+        drawTaperedCubic(c,
+          { x: bx, y: by },
+          { x: bx + side * ew * 0.16, y: by - eh * 0.30 },
+          { x: bx + side * ew * 0.30, y: by - eh * 0.42 },
+          { x: bx + side * ew * 0.44, y: by - eh * 0.40 },
+          p.lw * 1.6, ink, 'tip', 10);
+      }
+      // 眉毛粗描
+      drawTaperedCubic(c,
+        { x: ex - side * ew * 0.95, y: ey - eh * 2.15 },
+        { x: ex - side * ew * 0.30, y: ey - eh * 2.55 },
+        { x: ex + side * ew * 0.55, y: ey - eh * 2.50 },
+        { x: ex + side * ew * 1.12, y: ey - eh * 2.05 },
+        p.lw * 1.9, 'rgba(26,20,24,0.80)', 'spindle', 16);
+    }
+  }
+
   // =========================================================================
   // 总特效合成管线
   // =========================================================================
@@ -1500,6 +1582,8 @@
       c.clip();
       drawWispyBangs(c, p, rx, ry, sway, makeRng(733));
       c.restore();
+      drawHeadOutline(c, p, rx, ry);
+      drawThickEyeliner(c, p, rx, ry);
     } else {
       drawSideLongHair(c, p, rx, ry, sway, rand);
       drawWispyBangs(c, p, rx, ry, sway, makeRng(733));
@@ -1823,8 +1907,8 @@
     targetRy = Math.max(62, Math.min(260, targetRy));
 
     const tEyes = [
-      { x: targetX - targetRx * 0.38, y: targetY + targetRy * 0.06 },
-      { x: targetX + targetRx * 0.38, y: targetY + targetRy * 0.06 }
+      { x: targetX - targetRx * 0.47, y: targetY + targetRy * 0.06 },
+      { x: targetX + targetRx * 0.47, y: targetY + targetRy * 0.06 }
     ];
 
     if (!smooth) {
