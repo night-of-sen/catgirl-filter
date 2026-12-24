@@ -939,8 +939,8 @@
     if (libKey === 'pose') return `<div class="pose-guide"><img src="assets/pose-${item.id}.jpg" alt="${item.name}" loading="lazy"><svg viewBox="0 0 240 160" preserveAspectRatio="none"><ellipse cx="120" cy="52" rx="34" ry="30" fill="none" stroke="#ff5c8a" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.85"/><line x1="120" y1="82" x2="120" y2="148" stroke="#ff5c8a" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.7"/><line x1="86" y1="52" x2="154" y2="52" stroke="#ff5c8a" stroke-width="1" stroke-dasharray="3 4" opacity="0.55"/></svg><span class="pose-tip">对照你家猫的姿势选</span></div>`;
     else if (libKey === 'line') return `<img src="assets/line-${item.id.slice(2)}.jpg" alt="${item.name}" loading="lazy">`;
     else if (libKey === 'outfit') return `<img src="assets/outfit-${item.id}.jpg" alt="${item.name}" loading="lazy">`;
-    else if (libKey === 'scene') inner = svgSceneArt(item.art, accent);
-    else inner = svgStyleArt(item.art, accent);
+    else if (libKey === 'scene') return `<img src="assets/scene-${item.id}.jpg" alt="${item.name}" loading="lazy" onerror="this.style.display='none'">`;
+    else return `<img src="assets/style-${item.id}.jpg" alt="${item.name}" loading="lazy" onerror="this.style.display='none'">`;
 
     return `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${item.name}">
       <rect width="240" height="160" fill="${bg}"/>
