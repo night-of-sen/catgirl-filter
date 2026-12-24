@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>CatGirl Filter 猫娘滤镜 v3 AI高保真</title>
+<title>CatGirl Filter 猫娘滤镜 v4 AI高保真</title>
 <style>
   :root {
     --bg: #120f12;
@@ -350,7 +350,7 @@
   <div class="topbar">
     <div class="brand">
       <h1>🐱 CatGirl Filter 猫娘滤镜</h1>
-      <span class="badge">v2</span>
+      <span class="badge">v4</span>
     </div>
     <div class="top-actions">
       <button id="guideBtn" class="icon-btn active" type="button">辅助框: 开</button>
@@ -396,6 +396,11 @@
       <button data-p="cool" class="preset-btn" type="button">高冷<small>微蹙眉·撇嘴</small></button>
       <button data-p="messy" class="preset-btn" type="button">凌乱<small>大卷发·!!</small></button>
       <button data-p="pure" class="preset-btn" type="button">清纯<small>细碎发·淡妆</small></button>
+      <button data-p="maid" class="preset-btn" type="button">女仆<small>蝴蝶结·蕾丝</small></button>
+      <button data-p="snow" class="preset-btn" type="button">雪地<small>红围巾·雪花</small></button>
+      <button data-p="sakura" class="preset-btn" type="button">樱花<small>花瓣·粉腮红</small></button>
+      <button data-p="gothic" class="preset-btn" type="button">哥特<small>黑蝴蝶结·十字</small></button>
+      <button data-p="magic" class="preset-btn" type="button">魔法<small>月亮·星星</small></button>
     </div>
   </div>
 
@@ -470,6 +475,11 @@
         <option value="cool">高冷 · 半眯眼 + 撇嘴</option>
         <option value="messy">凌乱 · 大乱发 + !!</option>
         <option value="pure">清纯 · 细碎发 + 淡腮红</option>
+        <option value="maid">女仆 · 蝴蝶结 + 蕾丝发带</option>
+        <option value="snow">雪地 · 红格围巾 + 雪花</option>
+        <option value="sakura">樱花 · 花瓣 + 粉腮红</option>
+        <option value="gothic">哥特 · 黑蝴蝶结 + 十字架</option>
+        <option value="magic">魔法 · 月亮 + 星星</option>
       </select>
     </label>
     <button id="aiGenBtn" class="btn" type="button" style="width:100%">✨ AI 生成猫娘图</button>
@@ -605,7 +615,12 @@
       bangDensity: 0.72,
       flyawayCount: 4,
       defaultDoodle: false
-    }
+    },
+    maid: { name:'女仆', hint:'女仆 · 大蝴蝶结 + 蕾丝发带', defaultBlush:76, blushBoost:1.05, blushStyle:'warm', doodle:'maid', mess:0.45, curl:0.9, lid:0, browStyle:'soft', pout:false, ahoge:'heart', ahogeScale:0.9, bangDensity:1.05, flyawayCount:6, defaultDoodle:true },
+    snow: { name:'雪地', hint:'雪地 · 红格围巾 + 雪花', defaultBlush:66, blushBoost:0.95, blushStyle:'cool', doodle:'snow', mess:0.5, curl:0.6, lid:0, browStyle:'gentle', pout:false, ahoge:'curl', ahogeScale:1.0, bangDensity:0.9, flyawayCount:7, defaultDoodle:true },
+    sakura: { name:'樱花', hint:'樱花 · 飘落花瓣 + 粉色腮红', defaultBlush:88, blushBoost:1.2, blushStyle:'warm', doodle:'sakura', mess:0.6, curl:1.0, lid:0, browStyle:'soft', pout:false, ahoge:'heart', ahogeScale:1.0, bangDensity:1.0, flyawayCount:9, defaultDoodle:true },
+    gothic: { name:'哥特', hint:'哥特 · 黑蝴蝶结 + 十字架', defaultBlush:44, blushBoost:0.7, blushStyle:'cool', doodle:'gothic', mess:0.4, curl:0.7, lid:0.3, browStyle:'furrow', pout:true, ahoge:'sleek', ahogeScale:0.8, bangDensity:1.1, flyawayCount:5, defaultDoodle:true },
+    magic: { name:'魔法', hint:'魔法少女 · 月亮 + 星星', defaultBlush:72, blushBoost:1.0, blushStyle:'peach', doodle:'magic', mess:0.7, curl:1.1, lid:0, browStyle:'lively', pout:false, ahoge:'double', ahogeScale:1.1, bangDensity:1.0, flyawayCount:10, defaultDoodle:true }
   };
   let activePresetKey = 'sweet';
   let preset = PRESETS.sweet;
@@ -1363,6 +1378,76 @@
         c.stroke();
         c.restore();
       }
+    } else if (preset.doodle === 'maid' || preset.doodle === 'gothic') {
+      // 大蝴蝶结（女仆粉 / 哥特黑）+ 女仆蕾丝发带
+      const dark = preset.doodle === 'gothic';
+      const bx = rx * 0.52, by = -ry * 0.98 + bob * 0.5, bs = sUnit;
+      c.save(); c.translate(bx, by); c.rotate(0.18);
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.bezierCurveTo(side*38*bs, -30*bs, side*62*bs, -12*bs, side*56*bs, 8*bs);
+        c.bezierCurveTo(side*50*bs, 28*bs, side*20*bs, 24*bs, 0, 6*bs);
+        c.closePath();
+        c.fillStyle = dark ? 'rgba(38,30,40,0.92)' : 'rgba(255,150,185,0.9)'; c.fill();
+        c.strokeStyle = 'rgba(30,22,28,0.9)'; c.lineWidth = p.lw; c.stroke();
+      }
+      c.beginPath(); c.arc(0, 2*bs, 11*bs, 0, Math.PI*2);
+      c.fillStyle = dark ? '#57455f' : '#ff7fae'; c.fill(); c.stroke();
+      c.restore();
+      if (!dark) { // 蕾丝发带弧
+        c.save(); c.strokeStyle='rgba(255,255,255,0.95)'; c.lineWidth=p.lw*2.6; c.lineCap='round';
+        c.setLineDash([1, 13*sUnit]);
+        c.beginPath(); c.ellipse(0, -ry*0.72, rx*0.78, ry*0.42, 0, Math.PI*1.08, Math.PI*1.92); c.stroke();
+        c.restore();
+      } else { // 十字架
+        c.save(); c.translate(dx, dy); c.strokeStyle='rgba(40,30,46,0.95)'; c.lineWidth=p.lw*2.2; c.lineCap='round';
+        c.beginPath(); c.moveTo(0,-24*sUnit); c.lineTo(0,26*sUnit);
+        c.moveTo(-15*sUnit,-6*sUnit); c.lineTo(15*sUnit,-6*sUnit); c.stroke(); c.restore();
+      }
+    } else if (preset.doodle === 'snow') {
+      // 红格围巾（下巴下方）+ 雪花
+      c.save();
+      c.beginPath(); c.ellipse(0, ry*0.86, rx*0.92, ry*0.34, 0, 0, Math.PI); c.closePath();
+      c.fillStyle='rgba(214,72,72,0.92)'; c.fill();
+      c.strokeStyle='rgba(255,255,255,0.75)'; c.lineWidth=p.lw*1.6;
+      for (let i=-3;i<=3;i++){ c.beginPath(); c.moveTo(i*rx*0.24, ry*0.86); c.lineTo(i*rx*0.24, ry*1.16); c.stroke(); }
+      c.beginPath(); c.moveTo(-rx*0.9, ry*1.02); c.quadraticCurveTo(0, ry*1.24, rx*0.9, ry*1.02); c.stroke();
+      c.restore();
+      for (const [sx,sy,sc] of [[dx,dy,1],[-dx*0.95,dy+ry*0.3,0.75],[dx*0.7,dy-ry*0.42,0.6]]) {
+        c.save(); c.translate(sx,sy); c.strokeStyle='rgba(140,190,235,0.95)'; c.lineWidth=p.lw*1.2; c.lineCap='round';
+        for (let k=0;k<3;k++){ const a=k*Math.PI/3;
+          c.beginPath(); c.moveTo(-Math.cos(a)*16*sUnit*sc,-Math.sin(a)*16*sUnit*sc);
+          c.lineTo(Math.cos(a)*16*sUnit*sc,Math.sin(a)*16*sUnit*sc); c.stroke(); }
+        c.restore();
+      }
+    } else if (preset.doodle === 'sakura') {
+      // 飘落樱花瓣
+      const petal=(px,py,sc,rot)=>{ c.save(); c.translate(px,py); c.rotate(rot);
+        c.beginPath(); c.moveTo(0,-14*sc);
+        c.bezierCurveTo(12*sc,-8*sc,10*sc,10*sc,0,15*sc);
+        c.bezierCurveTo(-10*sc,10*sc,-12*sc,-8*sc,0,-14*sc);
+        c.fillStyle='rgba(255,183,205,0.9)'; c.fill();
+        c.strokeStyle='rgba(214,110,150,0.8)'; c.lineWidth=p.lw*0.8; c.stroke(); c.restore(); };
+      const drift=Math.sin(t/900)*10;
+      petal(dx,dy,sUnit,0.5); petal(-dx*0.95,dy+ry*0.28,sUnit*0.8,-0.4);
+      petal(dx*0.72+drift,dy-ry*0.45,sUnit*0.65,0.9); petal(-dx*0.7-drift,dy-ry*0.3,sUnit*0.55,0.2);
+      petal(rx*0.35,ry*0.62,sUnit*0.6,1.2);
+    } else if (preset.doodle === 'magic') {
+      // 月亮 + 星星
+      c.save(); c.translate(dx,dy); c.rotate(-0.3);
+      c.beginPath(); c.arc(0,0,24*sUnit,Math.PI*0.35,Math.PI*1.65);
+      c.quadraticCurveTo(16*sUnit,0,Math.cos(Math.PI*0.35)*24*sUnit,Math.sin(Math.PI*0.35)*24*sUnit);
+      c.closePath(); c.fillStyle='rgba(255,214,110,0.95)'; c.fill();
+      c.strokeStyle='rgba(190,140,40,0.9)'; c.lineWidth=p.lw; c.stroke(); c.restore();
+      for (const [sx,sy,sc] of [[-dx*0.95,dy+ry*0.25,1],[dx*0.65,dy-ry*0.45,0.7],[-dx*0.65,dy-ry*0.35,0.55]]) {
+        c.save(); c.translate(sx,sy); const r=15*sUnit*sc;
+        c.beginPath();
+        for (let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5, rr=k%2?r*0.45:r;
+          const px=Math.cos(a)*rr, py=Math.sin(a)*rr; k?c.lineTo(px,py):c.moveTo(px,py); }
+        c.closePath(); c.fillStyle='rgba(255,225,130,0.95)'; c.fill();
+        c.strokeStyle='rgba(190,140,40,0.85)'; c.lineWidth=p.lw*0.8; c.stroke(); c.restore();
+      }
     }
   }
 
@@ -1614,42 +1699,67 @@
   // =========================================================================
   // 自动猫头检测（懒加载 TF.js + COCO-SSD，失败时优雅兜底）
   // =========================================================================
-  function loadScript(src) {
+  function loadScript(src, timeoutMs = 30000) {
     return new Promise((resolve, reject) => {
-      if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+      const old = document.querySelector(`script[src="${src}"]`);
+      if (old && old.dataset.loaded) { resolve(); return; }
+      if (old) old.remove();
       const s = document.createElement('script');
-      s.src = src;
-      s.async = true;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error('CDN 加载失败'));
+      s.src = src; s.async = true;
+      const timer = setTimeout(() => { s.remove(); reject(new Error('加载超时 ' + src)); }, timeoutMs);
+      s.onload = () => { clearTimeout(timer); s.dataset.loaded = '1'; resolve(); };
+      s.onerror = () => { clearTimeout(timer); s.remove(); reject(new Error('加载失败 ' + src)); };
       document.head.appendChild(s);
     });
   }
 
+  async function loadScriptAny(urls, label) {
+    let lastErr = null;
+    for (const u of urls) {
+      try { statusEl.textContent = '正在加载' + label + '…'; await loadScript(u); return; }
+      catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error(label + '加载失败');
+  }
+
   async function ensureDetector() {
     if (cocoModel) return cocoModel;
-    if (modelLoading) return null;
+    if (modelLoading) { statusEl.textContent = '识别模型正在加载中，请稍等几秒…'; return null; }
     modelLoading = true;
     stageDot.className = 'dot busy';
     stageText.textContent = '正在加载猫头识别模型…';
-    statusEl.textContent = '首次使用正在从 CDN 加载轻量识别模型（约数秒），期间可随时手动拖动…';
     detectBtn.disabled = true;
+    const oldBtnText = detectBtn.textContent;
+    detectBtn.textContent = '⏳ 模型加载中…';
     try {
-      await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
-      await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
-      if (!window.cocoSsd) throw new Error('模型未初始化');
-      cocoModel = await window.cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      // 优先同站本地文件（与页面同域名，国内可达），失败再走 CDN
+      await loadScriptAny(['lib/tf.min.js',
+        'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js',
+        'https://unpkg.com/@tensorflow/tfjs@4.20.0/dist/tf.min.js'], '识别引擎（约1.5MB）');
+      await loadScriptAny(['lib/coco-ssd.min.js',
+        'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js',
+        'https://unpkg.com/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js'], '猫头模型组件');
+      if (!window.cocoSsd) throw new Error('模型组件未初始化');
+      statusEl.textContent = '正在下载猫头识别权重（约18MB，首次较慢，之后浏览器会缓存）…';
+      try {
+        cocoModel = await window.cocoSsd.load({ base: 'lite_mobilenet_v2', modelUrl: 'model/model.json' });
+      } catch (e1) {
+        statusEl.textContent = '同站权重加载失败，改走官方源重试…';
+        cocoModel = await window.cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      }
       modelFailed = false;
+      statusEl.textContent = '识别模型已就绪，正在定位猫头…';
       return cocoModel;
     } catch (err) {
       modelFailed = true;
-      statusEl.textContent = '自动识别模型加载失败（可能离线或网络受限），已保留手动拖拽对准猫头。';
+      statusEl.textContent = '自动识别加载失败：' + err.message + '。可检查网络后重试，或直接手动拖动头框与眼点。';
       stageDot.className = 'dot';
       stageText.textContent = videoOn ? '摄像头手动模式' : (img ? '照片手动模式' : '示例猫模式');
       return null;
     } finally {
       modelLoading = false;
       detectBtn.disabled = false;
+      detectBtn.textContent = oldBtnText;
     }
   }
 
@@ -1937,7 +2047,10 @@
     if (videoOn) startCamera();
   });
 
-  detectBtn.addEventListener('click', () => detectCatOnce(false));
+  detectBtn.addEventListener('click', () => {
+    statusEl.textContent = '已收到，正在启动自动识别…';
+    detectCatOnce(false);
+  });
 
   trackBtn.addEventListener('click', async () => {
     if (!autoTrackOn) {
@@ -2111,7 +2224,12 @@
     sweet:'Sweet style: heavy pink blush, big watery sparkling eyes, small hand-drawn hollow heart doodles beside the head.',
     cool:'Cool tsundere style: half-lidded aloof eyes, a small pout line at the mouth corner, denser blush hatch lines, one small anger vein (#) doodle beside the head.',
     messy:'Messy just-woke-up style: lots of wild flyaway hair strands, big ahoge, sleepy dazed eyes, hand-drawn "!!" doodle beside the head.',
-    pure:'Pure style: fewer, finer hair strands, light faint blush, clear gentle eyes, no doodles.'
+    pure:'Pure style: fewer, finer hair strands, light faint blush, clear gentle eyes, no doodles.',
+    maid:'Maid style: big pink bow on one ear, white lace headband arc, sweet blush, small heart doodles.',
+    snow:'Snow style: red plaid scarf around the neck, falling snowflake doodles, rosy cold cheeks.',
+    sakura:'Sakura style: falling pink cherry-blossom petals around the head, heavy pink blush, dreamy eyes.',
+    gothic:'Gothic style: black bow, small cross doodle, half-lidded aloof eyes, muted blush.',
+    magic:'Magical-girl style: golden crescent moon and star doodles beside the head, sparkling eyes.'
   };
   async function genAIHubMix(key,prompt){
     const [meta,b64]=photoDataUrl.split(',');
