@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>PawPose 宠姿 · 宠物姿势造型图库与 AI 画布创作台</title>
+<style>
+  :root {
+    --bg: #fdf8fa;
+    --surface: #ffffff;
+    --surface-2: #f8eff3;
+    --surface-3: #f1e3ea;
+    --border: #ecd9e2;
+    --text: #23191e;
+    --muted: #76616c;
+    --accent: #ff4f81;
+    --accent-2: #ff7da3;
+    --accent-soft: rgba(255, 79, 129, 0.12);
+    --canvas-bg: #f6eef2;
+    --canvas-dot: #d9c5cf;
+    --shadow: 0 8px 24px rgba(56, 24, 38, 0.06);
+    --shadow-lg: 0 14px 36px rgba(56, 24, 38, 0.10);
+    --ok: #10b981;
+    --radius: 16px;
+  }
+  [data-theme="dark"] {
+    --bg: #131014;
+    --surface: #1d181e;
+    --surface-2: #272029;
+    --surface-3: #332a36;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #fbf4f7;
+    --muted: #b8a3ae;
+    --accent: #ff5c8a;
+    --accent-2: #ff8fb0;
+    --accent-soft: rgba(255, 92, 138, 0.18);
+    --canvas-bg: #171319;
+    --canvas-dot: #3a2f3d;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.48);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    transition: background 0.2s, color 0.2s;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  /* 顶部导航 */
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    max-width: 1240px; margin: 0 auto;
+    padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent), #ff8fb0);
+    display: grid; place-items: center; flex: none;
+    box-shadow: 0 4px 12px rgba(255, 79, 129, 0.3);
+  }
+  .brand h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -0.2px; }
+  .brand .sub-badge {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cta-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 999px;
+    background: linear-gradient(135deg, #ff4f81, #ff7aa2);
+    color: #fff; font-size: 12.5px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(255, 79, 129, 0.28);
+    transition: transform 0.12s, opacity 0.15s;
+  }
+  .cta-link:hover { opacity: 0.94; transform: translateY(-1px); }
+  .pill-btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .pill-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 16px 16px 48px; }
+
+  /* Hero 区 */
+  .hero {
+    display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; align-items: center;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), color-mix(in srgb, #ffb86c 12%, var(--surface)));
+    border: 1px solid var(--border); border-radius: 24px; padding: 22px 24px;
+    box-shadow: var(--shadow);
+  }
+  .hero h2 { font-size: 26px; line-height: 1.28; margin: 0 0 8px; font-weight: 800; }
+  .hero p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+  .hero-stats { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stat-chip {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 12px; font-size: 13px; font-weight: 700;
+  }
+  .stat-chip b { color: var(--accent); font-size: 15px; margin-right: 3px; }
+  .hero-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .hero-art {
+    width: 100%; border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--border); background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .hero-art svg { width: 100%; height: auto; display: block; }
+
+  /* 主工作布局：上方图库，下方画布创作台（大屏可快速跳转） */
+  .lib-bar {
+    margin-top: 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab-btn .cnt {
+    font-size: 11px; padding: 1px 7px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted);
+  }
+  .tab-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tab-btn.on .cnt { background: rgba(255,255,255,0.22); color: #fff; }
+
+  .search-wrap {
+    display: flex; align-items: center; gap: 8px; flex: 1; max-width: 360px; min-width: 220px;
+  }
+  .search-input {
+    width: 100%; padding: 9px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-size: 13.5px; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  /* 分类筛选条 */
+  .filter-bar {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .cat-pill {
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s;
+  }
+  .cat-pill.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .cat-pill.fav-pill.on { background: #fff3c4; border-color: #f59e0b; color: #b45309; }
+  [data-theme="dark"] .cat-pill.fav-pill.on { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+
+  /* 图库卡片网格 */
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px; margin-top: 14px;
+  }
+  .card {
+    position: relative;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    display: flex; flex-direction: column;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .card-art {
+    width: 100%; aspect-ratio: 3 / 2; background: var(--surface-2);
+    position: relative; overflow: hidden;
+  }
+  .card-art svg { width: 100%; height: 100%; display: block; }
+  .fav-btn {
+    position: absolute; top: 8px; right: 8px; z-index: 2;
+    width: 30px; height: 30px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,0.86); color: #9c8490;
+    display: grid; place-items: center; cursor: pointer; font-size: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12); transition: transform 0.12s;
+  }
+  [data-theme="dark"] .fav-btn { background: rgba(25,20,28,0.82); }
+  .fav-btn:active { transform: scale(0.88); }
+  .fav-btn.on { color: #f59e0b; }
+  .sel-badge {
+    position: absolute; top: 8px; left: 8px; z-index: 2;
+    background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; display: none;
+  }
+  .card.sel .sel-badge { display: inline-block; }
+  .card-body { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .card-body h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
+  .card-tag {
+    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted); white-space: nowrap;
+  }
+  .card-body p {
+    margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .empty-state {
+    grid-column: 1 / -1; text-align: center; padding: 36px 16px;
+    color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 16px;
+  }
+
+  /* 画布式创作台 */
+  .studio {
+    margin-top: 28px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 20px; box-shadow: var(--shadow-lg);
+  }
+  .studio-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .studio-head h2 { margin: 0; font-size: 20px; font-weight: 800; }
+  .studio-head p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+  .studio-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* 无限画布风格点阵区 */
+  .canvas-board {
+    background-color: var(--canvas-bg);
+    background-image: radial-gradient(var(--canvas-dot) 1.25px, transparent 1.25px);
+    background-size: 18px 18px;
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .pet-node {
+    background: var(--surface); border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, var(--border));
+    border-radius: 16px; padding: 12px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    box-shadow: var(--shadow);
+  }
+  .pet-thumb {
+    width: 100%; aspect-ratio: 1; border-radius: 12px;
+    background: var(--surface-2); overflow: hidden;
+    display: grid; place-items: center; color: var(--muted); font-size: 12px;
+    cursor: pointer; position: relative;
+  }
+  .pet-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pet-node-title { font-size: 12px; font-weight: 700; color: var(--accent); }
+
+  .nodes-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 12px;
+  }
+  .node-card {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 14px; overflow: hidden; position: relative;
+    box-shadow: var(--shadow); display: flex; flex-direction: column;
+  }
+  .node-card.empty {
+    border-style: dashed; background: color-mix(in srgb, var(--surface) 60%, transparent);
+    min-height: 150px; justify-content: center; align-items: center; text-align: center;
+    padding: 14px; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .node-card.empty:hover { border-color: var(--accent); color: var(--accent); }
+  .node-art { width: 100%; aspect-ratio: 16 / 10; background: var(--surface-2); }
+  .node-art svg { width: 100%; height: 100%; display: block; }
+  .node-info { padding: 8px 10px; }
+  .node-k { font-size: 10.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+  .node-v { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+  .node-rm {
+    position: absolute; top: 6px; right: 6px; width: 24px; height: 24px;
+    border-radius: 50%; border: 0; background: rgba(20,16,22,0.72); color: #fff;
+    font-size: 14px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+  }
+  .node-rm:hover { background: #ef4444; }
+
+  /* 提示词 + 保存组合 + AI 出图两栏区 */
+  .studio-lower {
+    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px;
+    margin-top: 16px;
+  }
+  .sub-panel {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px;
+  }
+  .sub-panel h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; }
+  textarea.prompt-box {
+    width: 100%; min-height: 126px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 11px 12px; font-size: 13px; line-height: 1.55; resize: vertical;
+    font-family: inherit;
+  }
+  .extra-input {
+    width: 100%; margin-top: 8px; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-size: 13px;
+  }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btn {
+    border: 0; border-radius: 11px; padding: 10px 15px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* 常用组合 */
+  .saved-combos { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .combo-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer;
+  }
+  .combo-chip:hover { border-color: var(--accent); }
+  .combo-del {
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 13px; padding: 0 2px; line-height: 1;
+  }
+  .combo-del:hover { color: #ef4444; }
+
+  /* AI 出图面板 */
+  .field { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .field select, .field input {
+    width: 100%; margin-top: 4px; padding: 9px 11px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-size: 13px;
+  }
+  #aiStatus { font-size: 12.5px; color: var(--accent); margin-top: 8px; min-height: 18px; line-height: 1.5; }
+  #aiResult { width: 100%; border-radius: 12px; margin-top: 10px; display: none; border: 1px solid var(--border); }
+
+  /* Toast 提示 */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: #23191e; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s; z-index: 99;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer {
+    margin-top: 28px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.6;
+  }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; padding: 18px; }
+    .canvas-board { grid-template-columns: 1fr; }
+    .pet-node { flex-direction: row; text-align: left; }
+    .pet-thumb { width: 88px; flex: none; }
+    .studio-lower { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .hero h2 { font-size: 21px; }
+    .header-inner { padding: 9px 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="20" height="20" fill="none">
+          <path d="M9 11 L11 5 L15 9.5 Q16 9.2 17 9.5 L21 5 L23 11 C25.5 13 26.5 16.5 25.5 20 C24.3 24 20.5 26 16 26 C11.5 26 7.7 24 6.5 20 C5.5 16.5 6.5 13 9 11Z" fill="#fff"/>
+          <circle cx="12.5" cy="17.5" r="1.6" fill="#ff4f81"/>
+          <circle cx="19.5" cy="17.5" r="1.6" fill="#ff4f81"/>
+          <path d="M14.5 20.5 Q16 22 17.5 20.5" stroke="#ff4f81" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h1>PawPose 宠姿</h1>
+      <span class="sub-badge">宠物创作台</span>
+    </div>
+    <div class="header-actions">
+      <a class="cta-link" href="https://night-of-sen.github.io/catgirl-filter/" target="_blank" rel="noopener noreferrer">✨ 免费猫娘线稿模板拍摄</a>
+      <button class="pill-btn" id="jumpStudioBtn" type="button">🎨 画布创作台</button>
+      <button class="pill-btn" id="themeBtn" type="button">🌙 深色</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Hero 展示 -->
+  <section class="hero">
+    <div>
+      <h2>姿势 + 造型 + 场景 + 画风<br>一键拼出你家毛孩子的专属大片</h2>
+      <p>原创宠物版视觉参考库与画布创作台：从 76 组原创手绘矢量卡片中自由组合，实时生成中英文高保真提示词；支持直接接入 AIHubMix / 火山方舟一键生图，也可体验零成本免费猫娘线稿模板。</p>
+      <div class="hero-stats">
+        <div class="stat-chip"><b id="sPose">24</b>姿势</div>
+        <div class="stat-chip"><b id="sOutfit">24</b>造型</div>
+        <div class="stat-chip"><b id="sScene">16</b>场景</div>
+        <div class="stat-chip"><b id="sStyle">12</b>画风</div>
+      </div>
+      <div class="hero-btns">
+        <a class="cta-link" href="https://night-of-sen.github.io/catgirl-filter/" target="_blank" rel="noopener noreferrer">📷 免费猫娘线稿模板拍摄 →</a>
+        <button class="pill-btn" id="heroRandBtn" type="button">🎲 随机一套灵感</button>
+      </div>
+    </div>
+    <div class="hero-art" id="heroArt" aria-label="PawPose 原创宠物线稿与画布概念插画"></div>
+  </section>
+
+  <!-- 四大图库切换与搜索 -->
+  <div class="lib-bar">
+    <div class="tabs" id="tabs"></div>
+    <div class="search-wrap">
+      <input class="search-input" id="searchInput" type="search" placeholder="搜索姿势、猫娘、樱花、油画、English…">
+    </div>
+  </div>
+
+  <!-- 分类与收藏筛选 -->
+  <div class="filter-bar" id="filterBar"></div>
+
+  <!-- 图库卡片网格 -->
+  <div class="grid" id="grid"></div>
+
+  <!-- 画布式创作台 -->
+  <section class="studio" id="studio">
+    <div class="studio-head">
+      <div>
+        <h2>🎨 画布创作台</h2>
+        <p>点选上方图库卡片即可加入点阵画布，随时移除、随机混搭、保存常用组合，或上传宠物照片一键 AI 生成。</p>
+      </div>
+      <div class="studio-tools">
+        <button class="pill-btn" id="randBtn" type="button">🎲 随机混搭</button>
+        <button class="pill-btn" id="saveComboBtn" type="button">💾 保存当前组合</button>
+        <button class="pill-btn" id="clearBtn" type="button">🗑 清空画布</button>
+      </div>
+    </div>
+
+    <!-- 点阵画布区 -->
+    <div class="canvas-board">
+      <div class="pet-node">
+        <div class="pet-thumb" id="petThumb" title="点击上传宠物照片">
+          <span>点击上传<br>宠物照片</span>
+        </div>
+        <div>
+          <div class="pet-node-title">主体宠物照片</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px" id="petFileName">支持 JPG / PNG / WebP</div>
+          <button class="pill-btn" id="pickPetBtn" type="button" style="margin-top:8px;padding:5px 10px;font-size:11.5px">📷 选择照片</button>
+        </div>
+        <input type="file" id="petFile" accept="image/*" hidden>
+      </div>
+
+      <div class="nodes-grid" id="nodesGrid"></div>
+    </div>
+
+    <!-- 下半区：提示词组合 + AI 出图 -->
+    <div class="studio-lower">
+      <div class="sub-panel">
+        <h3>
+          <span>📝 实时中英文提示词</span>
+          <span style="font-size:11.5px;color:var(--muted);font-weight:500" id="selCountLabel">已选 4 / 4 维</span>
+        </h3>
+        <textarea class="prompt-box" id="promptBox" placeholder="在上方图库点选卡片，这里会自动拼接中英文提示词…"></textarea>
+        <input class="extra-input" id="extraNote" type="text" placeholder="可选补充细节（如：橘猫、蓝眼睛、戴红色小领结、柔和逆光…）">
+        <div class="btn-row">
+          <button class="btn" id="copyZhBtn" type="button">复制中文提示词</button>
+          <button class="btn ghost" id="copyEnBtn" type="button">Copy English Prompt</button>
+        </div>
+        <div style="margin-top:12px;font-size:12px;font-weight:700;color:var(--muted)">已保存常用组合（点击一键载入）：</div>
+        <div class="saved-combos" id="savedCombos"></div>
+      </div>
+
+      <div class="sub-panel">
+        <h3>
+          <span>✨ AI 一键出图</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:500">Key 仅存本机浏览器</span>
+        </h3>
+        <label class="field">生图渠道
+          <select id="aiProvider">
+            <option value="aihubmix">AIHubMix · Nano Banana 3（约 $0.04/张）</option>
+            <option value="seedream">火山方舟 · Seedream 5.5（约 ¥0.18/张）</option>
+          </select>
+        </label>
+        <label class="field">API Key
+          <input id="aiKey" type="password" placeholder="粘贴你的 API Key（只保存在本地 localStorage）">
+        </label>
+        <button class="btn" id="aiGenBtn" type="button" style="width:100%">✨ 用当前画布提示词 + 宠物照生成</button>
+        <div id="aiStatus">上传宠物照片并填入 API Key，即可直接用左侧拼好的提示词生图。</div>
+        <img id="aiResult" alt="AI 生成的宠物大片">
+        <button class="btn ghost" id="aiSaveBtn" type="button" style="width:100%;margin-top:8px;display:none">⬇ 下载 AI 生成图</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    PawPose 宠姿 · 全部代码与 76 组卡片 SVG 矢量插画均为原创自研，零外部图床依赖。<br>
+    想要零成本实时叠加少女漫画线稿？前往 <a href="https://night-of-sen.github.io/catgirl-filter/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700">免费猫娘线稿模板拍摄</a>。
+  </footer>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // =========================================================================
+  // 1. 四大原创图库数据（姿势 24 + 造型 24 + 场景 16 + 画风 12 = 76 条）
+  //    每条包含：id, name(中文), cat(分类), en(英文提示词), art(SVG绘制类型), palette(配色)
+  // =========================================================================
+  const LIBS = {
+    pose: {
+      name: '姿势库', short: '姿势',
+      items: [
+        // 坐姿 (4)
+        { id:'p_sit_front', name:'端坐正脸', cat:'坐姿', en:'sitting upright facing camera directly, neat front paws together, symmetrical cute portrait', art:'sit_front', pal:['#ffe5ee','#ff9ebb'] },
+        { id:'p_head_tilt', name:'歪头杀', cat:'坐姿', en:'sitting with head tilted curiously at 20 degrees, big sparkling eyes gazing at camera', art:'head_tilt', pal:['#ffe9f0','#ff84ac'] },
+        { id:'p_hug_toy', name:'抱玩具', cat:'坐姿', en:'sitting and hugging a soft plush teddy bear tightly with both front paws', art:'hug_toy', pal:['#fff0df','#f5a66e'] },
+        { id:'p_window', name:'窗台剪影', cat:'坐姿', en:'sitting gracefully on a sunlit windowsill, tail curled around paws, soft rim light', art:'window', pal:['#ffe8d6','#e88c6a'] },
+        // 躺姿 (4)
+        { id:'p_belly_up', name:'躺平露肚', cat:'躺姿', en:'lying lazily on its back showing fluffy belly, paws curled up adorably', art:'belly_up', pal:['#e9f5ff','#78b7f0'] },
+        { id:'p_side_look', name:'侧卧回眸', cat:'躺姿', en:'lying gracefully on its side and glancing back over shoulder with gentle eyes', art:'side_look', pal:['#f3ecff','#a78bfa'] },
+        { id:'p_curl_nap', name:'蜷缩午睡', cat:'躺姿', en:'curled into a cozy croissant ball napping peacefully with eyes softly closed', art:'curl_nap', pal:['#fff3df','#e8b365'] },
+        { id:'p_chin_paw', name:'趴爪凝视', cat:'躺姿', en:'resting chin on crossed front paws, looking up innocently with big round eyes', art:'chin_paw', pal:['#ffe8f2','#ec7da5'] },
+        // 站姿 (4)
+        { id:'p_stand_far', name:'站立眺望', cat:'站姿', en:'standing proudly in three-quarter profile, fluffy tail raised high, gazing into distance', art:'stand_far', pal:['#e8f8f0','#52b788'] },
+        { id:'p_stretch', name:'伸懒腰弓背', cat:'站姿', en:'doing a big cat stretch with arched back and front paws extended forward', art:'stretch', pal:['#eef2ff','#818cf8'] },
+        { id:'p_beg_stand', name:'双脚讨食', cat:'站姿', en:'standing upright on hind legs like a meerkat with front paws held together begging', art:'beg_stand', pal:['#fff1e6','#f48c5b'] },
+        { id:'p_knead', name:'踩奶踏步', cat:'站姿', en:'stepping forward softly kneading a plush blanket with rhythmic happy paws', art:'knead', pal:['#fce8f3','#e570a4'] },
+        // 动态 (4)
+        { id:'p_butterfly', name:'扑蝴蝶跳跃', cat:'动态', en:'leaping playfully mid-air reaching paws up toward a fluttering butterfly, dynamic motion', art:'butterfly', pal:['#e6f7ff','#5aa9e6'] },
+        { id:'p_sprint', name:'飞奔冲刺', cat:'动态', en:'running fast toward camera with ears pinned back and joyful energetic stride', art:'sprint', pal:['#fff0e1','#f97316'] },
+        { id:'p_tail_swish', name:'回头甩尾', cat:'动态', en:'turning mid-turn with fluffy tail swishing in a lively S-curve arc', art:'tail_swish', pal:['#f1ebff','#9370db'] },
+        { id:'p_bat_ball', name:'拍打毛球', cat:'动态', en:'playfully batting a rolling yarn ball with one raised paw, lively crouch', art:'bat_ball', pal:['#ffe7ec','#fb7185'] },
+        // 特写 (4)
+        { id:'p_peek', name:'探头窥视', cat:'特写', en:'peeking half-head shyly around a wall corner, only curious face and ears visible', art:'peek', pal:['#edf6ff','#60a5fa'] },
+        { id:'p_wash_face', name:'舔爪洗脸', cat:'特写', en:'close-up raising one paw to cheek while grooming and washing face', art:'wash_face', pal:['#ffeef5','#f472b6'] },
+        { id:'p_fisheye', name:'大头贴镜头', cat:'特写', en:'ultra close-up nose near wide-angle camera lens, adorable big-head perspective', art:'fisheye', pal:['#fff4dc','#f59e0b'] },
+        { id:'p_blep', name:'吐舌卖萌', cat:'特写', en:'close-up portrait with tiny pink tongue sticking out in a silly cute blep expression', art:'blep', pal:['#ffe4ee','#ff5c8a'] },
+        // 双宠 (4)
+        { id:'p_cuddle', name:'双宠依偎', cat:'双宠', en:'two adorable pets cuddling cheek to cheek closely, warm affectionate bond', art:'cuddle', pal:['#ffe5f0','#ff6b9d'] },
+        { id:'p_highfive', name:'猫狗击掌', cat:'双宠', en:'a cat and a puppy sitting face to face giving each other a cute paw high-five', art:'highfive', pal:['#e8f7ee','#34d399'] },
+        { id:'p_duo_pose', name:'并排合影', cat:'双宠', en:'two pets sitting side by side looking straight into camera like best friends', art:'duo_pose', pal:['#eef2ff','#6366f1'] },
+        { id:'p_back_cool', name:'背靠背酷拍', cat:'双宠', en:'two pets sitting back to back glancing coolly over shoulders, stylish buddy poster', art:'back_cool', pal:['#ede9fe','#8b5cf6'] }
+      ]
+    },
+    outfit: {
+      name: '造型库', short: '造型',
+      items: [
+        // 猫娘线稿 (4)
+        { id:'o_cg_sweet', name:'甜妹猫娘线稿', cat:'猫娘线稿', en:'shoujo manga black ink line-art long wavy hair overlay, wispy bangs, thick winged eyeliner, pink blush with diagonal hatch lines, heart ahoge and hollow heart doodles, cat ears poking through hair', art:'cg_sweet', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'o_cg_cool', name:'高冷猫娘线稿', cat:'猫娘线稿', en:'tsundere manga ink line-art long hair overlay, half-lidded winged eyeliner, furrowed brows, tiny pout mouth line, cheek hatch shading, comic anger vein doodle', art:'cg_cool', pal:['#ece9f5','#6d5b8c'] },
+        { id:'o_cg_messy', name:'凌乱呆毛线稿', cat:'猫娘线稿', en:'messy bedhead manga ink line-art wavy hair overlay, wild flyaway strands, large double ahoge cowlick, lively brows, comic exclamation mark doodles', art:'cg_messy', pal:['#fff0e5','#e07a5f'] },
+        { id:'o_cg_pure', name:'清纯碎发线稿', cat:'猫娘线稿', en:'delicate pure shoujo manga fine ink hair strands overlay, airy wispy bangs, soft peach blush hatches, curled single ahoge, subtle sparkle accents', art:'cg_pure', pal:['#edf6ff','#6ba3d6'] },
+        // 女仆/甜美 (3)
+        { id:'o_maid', name:'经典女仆装', cat:'女仆', en:'classic frilly black-and-white maid outfit with ruffled lace headband and big ribbon bow', art:'maid', pal:['#ffe9f2','#d9468f'] },
+        { id:'o_ribbon', name:'蝴蝶结蕾丝', cat:'女仆', en:'oversized pastel satin ribbon bow beside ear with delicate white lace collar', art:'ribbon', pal:['#ffebf4','#ff7aa2'] },
+        { id:'o_sailor', name:'学院水手服', cat:'女仆', en:'Japanese sailor uniform collar with navy stripes and bright red silk neckerchief bow', art:'sailor', pal:['#e8f1ff','#3b82f6'] },
+        // 雪地 (2)
+        { id:'o_scarf', name:'雪地红格围巾', cat:'雪地', en:'cozy knitted red tartan plaid scarf wrapped warmly around neck with gentle falling snowflakes', art:'scarf', pal:['#e8f4fc','#e05263'] },
+        { id:'o_winter_cape', name:'毛绒冬日斗篷', cat:'雪地', en:'cream shearling-trimmed winter hooded cape with tiny pom-pom ties', art:'winter_cape', pal:['#eef5fb','#6495c4'] },
+        // 樱花 (2)
+        { id:'o_sakura_kimono', name:'樱花和服', cat:'樱花', en:'pink cherry blossom silk kimono with patterned obi bow and drifting sakura petals', art:'sakura_kimono', pal:['#ffeaf1','#f4729b'] },
+        { id:'o_yukata', name:'夏日浴衣团扇', cat:'樱花', en:'pastel summer yukata with floral motif and a tiny round paper uchiwa fan', art:'yukata', pal:['#e9f6f8','#38bdf8'] },
+        // 哥特 (2)
+        { id:'o_gothic', name:'哥特洛丽塔', cat:'哥特', en:'gothic lolita black lace dress, satin black bow, silver cross choker pendant', art:'gothic', pal:['#ebe6f2','#524066'] },
+        { id:'o_vampire', name:'暗黑吸血鬼披风', cat:'哥特', en:'dramatic high-collar black velvet vampire cape lined with crimson silk and ruby brooch', art:'vampire', pal:['#f3e6ea','#9f1239'] },
+        // 魔法 (2)
+        { id:'o_magic', name:'魔法少女星月', cat:'魔法', en:'magical girl ribbon costume with golden crescent moon wand and floating star sparkles', art:'magic', pal:['#fff3dc','#eab308'] },
+        { id:'o_fairy', name:'精灵花环翅膀', cat:'魔法', en:'delicate wildflower crown wreath with translucent iridescent fairy wings', art:'fairy', pal:['#eafaf1','#34d399'] },
+        // 宇航员 (2)
+        { id:'o_astronaut', name:'太空宇航员', cat:'宇航员', en:'detailed white space suit with clear bubble glass helmet and mission patch', art:'astronaut', pal:['#e8effa','#4f46e5'] },
+        { id:'o_cyber', name:'赛博朋克护目镜', cat:'宇航员', en:'futuristic neon techwear jacket with glowing cyan cyberpunk visor goggles', art:'cyber', pal:['#e6f8fa','#06b6d4'] },
+        // 皇室 (2)
+        { id:'o_royal', name:'皇室天鹅绒披风', cat:'皇室', en:'regal royal portrait velvet cape with ermine fur trim and miniature golden crown', art:'royal', pal:['#fdf2d8','#d97706'] },
+        { id:'o_baroque', name:'巴洛克贵族礼服', cat:'皇室', en:'ornate Renaissance aristocratic ruffled lace collar and embroidered brocade coat', art:'baroque', pal:['#f7ede2','#b45309'] },
+        // 职业 (3)
+        { id:'o_chef', name:'甜品主厨帽', cat:'职业', en:'tall pleated white chef toque hat and striped apron holding a tiny whisk', art:'chef', pal:['#fff4e6','#f59e0b'] },
+        { id:'o_detective', name:'福尔摩斯侦探', cat:'职业', en:'classic plaid deerstalker hat, khaki trench coat collar and brass magnifying glass', art:'detective', pal:['#f4efe6','#926c47'] },
+        { id:'o_pilot', name:'机长飞行夹克', cat:'职业', en:'vintage leather aviator jacket with shearling collar and brass pilot goggles', art:'pilot', pal:['#eef2f6','#475569'] },
+        // 节日 (2)
+        { id:'o_birthday', name:'生日派对皇冠', cat:'节日', en:'colorful polka-dot birthday party cone hat, festive bow tie, floating confetti and mini cake', art:'birthday', pal:['#ffe8f0','#ec4899'] },
+        { id:'o_christmas', name:'圣诞麋鹿红帽', cat:'节日', en:'plush red Santa hat with tiny reindeer antlers and jingle bell collar', art:'christmas', pal:['#fde8e8','#dc2626'] }
+      ]
+    },
+    scene: {
+      name: '场景库', short: '场景',
+      items: [
+        { id:'s_bedroom', name:'奶油柔光卧室', cat:'室内', en:'cozy cream pastel bedroom, soft morning sunlight through sheer curtains, warm bokeh', art:'bedroom', pal:['#fff3eb','#f4a28c'] },
+        { id:'s_windowsill', name:'阳光飘窗', cat:'室内', en:'sun-drenched wooden bay window with potted plants and soft afternoon sunbeams', art:'windowsill', pal:['#fff7df','#eab308'] },
+        { id:'s_cafe', name:'复古咖啡馆', cat:'室内', en:'vintage Parisian cafe interior, warm tungsten pendant lights, latte cup on marble table', art:'cafe', pal:['#f5ebe0','#a47148'] },
+        { id:'s_library', name:'古典图书馆', cat:'室内', en:'grand old wooden library with towering bookshelves and golden dust motes in light beams', art:'library', pal:['#f3ead8','#9c6644'] },
+        { id:'s_fireplace', name:'暖炉木屋圣诞', cat:'室内', en:'cozy alpine cabin beside glowing stone fireplace, twinkling Christmas tree bokeh', art:'fireplace', pal:['#fdebe3','#e05a47'] },
+        { id:'s_greenhouse', name:'花店玻璃温室', cat:'室内', en:'sunlit Victorian botanical glasshouse filled with lush ferns and blooming pastel flowers', art:'greenhouse', pal:['#e9f8ef','#2e9e66'] },
+        { id:'s_sakura', name:'樱花树下', cat:'户外', en:'under full-blooming cherry blossom trees in spring, pink sakura petals drifting in air', art:'sakura', pal:['#ffe8f0','#f4729b'] },
+        { id:'s_snowfield', name:'蓝调雪原', cat:'户外', en:'expansive quiet snowy winter field at blue hour, soft falling snow flurries', art:'snowfield', pal:['#e8f3ff','#5b9bd5'] },
+        { id:'s_beach', name:'日落海滩', cat:'户外', en:'golden hour sandy beach with sparkling turquoise ocean waves and warm sunset sky', art:'beach', pal:['#ffeedb','#f97316'] },
+        { id:'s_starry', name:'星空草原', cat:'户外', en:'serene flower meadow under a vast glowing Milky Way starry night sky', art:'starry', pal:['#e8ecfa','#4f46e5'] },
+        { id:'s_garden', name:'玫瑰花园茶会', cat:'户外', en:'English rose garden afternoon tea party with porcelain teacups and dappled sunlight', art:'garden', pal:['#fce8f0','#db2777'] },
+        { id:'s_ginkgo', name:'秋日银杏大道', cat:'户外', en:'golden autumn ginkgo tree boulevard carpeted in bright yellow fallen leaves', art:'ginkgo', pal:['#fef3d6','#d97706'] },
+        { id:'s_kyoto', name:'京都古街灯笼', cat:'奇幻复古', en:'atmospheric twilight Kyoto cobblestone alley glowing with warm red paper lanterns', art:'kyoto', pal:['#fce8e6','#c84b31'] },
+        { id:'s_cyber_st', name:'霓虹赛博街头', cat:'奇幻复古', en:'rain-slicked cyberpunk night street reflecting vibrant magenta and cyan neon signs', art:'cyber_st', pal:['#ebe6fa','#7c3aed'] },
+        { id:'s_castle', name:'云端童话城堡', cat:'奇幻复古', en:'dreamy pastel storybook castle floating above sunlit fluffy clouds and rainbows', art:'castle', pal:['#f0ecff','#8b5cf6'] },
+        { id:'s_studio', name:'极简纯色影棚', cat:'摄影棚', en:'clean minimalist portrait studio backdrop with softbox key light and subtle rim glow', art:'studio', pal:['#f3f4f6','#6b7280'] }
+      ]
+    },
+    style: {
+      name: '画风库', short: '画风',
+      items: [
+        { id:'st_manga', name:'少女漫画线稿叠加', cat:'线稿漫画', en:'mixed-media shoujo manga black ink line-art overlay on real photography, cream-pink grading', art:'manga', pal:['#ffe6ef','#ff4f81'] },
+        { id:'st_watercolor', name:'日系水彩插画', cat:'绘画插画', en:'soft transparent Japanese watercolor illustration on textured cold-press paper, gentle pigment bleeds', art:'watercolor', pal:['#e8f6ff','#38bdf8'] },
+        { id:'st_oil', name:'古典油画肖像', cat:'绘画插画', en:'classical Baroque oil painting portrait, rich impasto brushstrokes, dramatic Rembrandt lighting', art:'oil', pal:['#f6ebd8','#b45309'] },
+        { id:'st_ghibli', name:'宫崎骏手绘动画', cat:'绘画插画', en:'hand-painted Ghibli-inspired theatrical anime cel art, lush gouache background, nostalgic warm glow', art:'ghibli', pal:['#e9f7ee','#2f9e66'] },
+        { id:'st_pencil', name:'彩铅手绘绘本', cat:'绘画插画', en:'warm colored-pencil storybook illustration with soft grain hatching and cozy hand-drawn charm', art:'pencil', pal:['#fff3df','#f59e0b'] },
+        { id:'st_ukiyoe', name:'浮世绘版画风', cat:'绘画插画', en:'traditional Japanese ukiyo-e woodblock print aesthetic, crisp ink contours and mineral pigments', art:'ukiyoe', pal:['#e7eff8','#2563eb'] },
+        { id:'st_pixel', name:'复古像素游戏', cat:'潮玩趣味', en:'charming 16-bit retro pixel art game sprite with crisp dithering and vibrant indie palette', art:'pixel', pal:['#ede9fe','#7c3aed'] },
+        { id:'st_blindbox', name:'3D 盲盒手办', cat:'潮玩趣味', en:'cute 3D blind-box vinyl collectible toy render, matte PVC clay texture, soft studio global illumination', art:'blindbox', pal:['#ffeef5','#ec4899'] },
+        { id:'st_sticker', name:'贴纸表情包', cat:'潮玩趣味', en:'bold die-cut vinyl sticker illustration with thick white outline border and playful exaggerated vibe', art:'sticker', pal:['#fff4dc','#f97316'] },
+        { id:'st_felt', name:'羊毛毡戳戳乐', cat:'潮玩趣味', en:'handcrafted needle-felted wool plush sculpture, fuzzy fiber texture, macro miniature depth of field', art:'felt', pal:['#f7ede2','#c27d52'] },
+        { id:'st_film', name:'35mm 胶片摄影', cat:'摄影质感', en:'authentic 35mm Kodak Portra film photography, subtle organic grain, warm nostalgic highlights', art:'film', pal:['#f4ede4','#8d6e63'] },
+        { id:'st_korean', name:'韩系奶油写真', cat:'摄影质感', en:'airy Korean studio pet photography, milky soft contrast, clean dreamy pastel aesthetic', art:'korean', pal:['#fff0f5','#e879a0'] }
+      ]
+    }
+  };
+
+  // =========================================================================
+  // 2. 原创 SVG 矢量插画生成器（无外链图片，无 Emoji 主视觉）
+  // =========================================================================
+  function baseCatHead(cx, cy, r, fill = '#fffaf7', stroke = '#2b2026', tilt = 0) {
+    return `<g transform="translate(${cx},${cy}) rotate(${tilt})">
+      <path d="M${-r*0.78},${-r*0.35} L${-r*0.92},${-r*1.12} L${-r*0.22},${-r*0.78} Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M${r*0.78},${-r*0.35} L${r*0.92},${-r*1.12} L${r*0.22},${-r*0.78} Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M${-r*0.66},${-r*0.44} L${-r*0.76},${-r*0.88} L${-r*0.36},${-r*0.68} Z" fill="#f9bfd0"/>
+      <path d="M${r*0.66},${-r*0.44} L${r*0.76},${-r*0.88} L${r*0.36},${-r*0.68} Z" fill="#f9bfd0"/>
+      <ellipse cx="0" cy="0" rx="${r}" ry="${r*0.86}" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+      <circle cx="${-r*0.36}" cy="${r*0.02}" r="${r*0.14}" fill="#2b2026"/>
+      <circle cx="${r*0.36}" cy="${r*0.02}" r="${r*0.14}" fill="#2b2026"/>
+      <circle cx="${-r*0.40}" cy="${-r*0.03}" r="${r*0.045}" fill="#fff"/>
+      <circle cx="${r*0.32}" cy="${-r*0.03}" r="${r*0.045}" fill="#fff"/>
+      <ellipse cx="${-r*0.56}" cy="${r*0.22}" rx="${r*0.16}" ry="${r*0.09}" fill="#ff8fab" opacity="0.45"/>
+      <ellipse cx="${r*0.56}" cy="${r*0.22}" rx="${r*0.16}" ry="${r*0.09}" fill="#ff8fab" opacity="0.45"/>
+      <path d="M${-r*0.09},${r*0.18} L${r*0.09},${r*0.18} L0,${r*0.28} Z" fill="#f07e9c"/>
+      <path d="M${-r*0.16},${r*0.34} Q${-r*0.08},${r*0.43} 0,${r*0.33} Q${r*0.08},${r*0.43} ${r*0.16},${r*0.34}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+    </g>`;
+  }
+
+  function svgPoseBody(art, accent) {
+    const ink = '#2b2026', fur = '#fffaf7';
+    switch (art) {
+      case 'sit_front':
+        return `<ellipse cx="120" cy="120" rx="34" ry="30" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M150,132 Q178,125 174,98" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M108,116 L108,144 M132,116 L132,144" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+          ${baseCatHead(120, 68, 30)}`;
+      case 'head_tilt':
+        return `<ellipse cx="120" cy="122" rx="32" ry="26" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M158,46 Q168,36 172,48" fill="none" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="174" cy="56" r="2.2" fill="${accent}"/>
+          ${baseCatHead(120, 68, 31, fur, ink, -18)}`;
+      case 'hug_toy':
+        return `<ellipse cx="120" cy="120" rx="35" ry="28" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <circle cx="120" cy="118" r="17" fill="#e6b07e" stroke="${ink}" stroke-width="2"/>
+          <circle cx="107" cy="104" r="5" fill="#e6b07e" stroke="${ink}" stroke-width="1.8"/>
+          <circle cx="133" cy="104" r="5" fill="#e6b07e" stroke="${ink}" stroke-width="1.8"/>
+          <path d="M92,114 Q106,122 114,118 M148,114 Q134,122 126,118" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+          ${baseCatHead(120, 66, 29)}`;
+      case 'window':
+        return `<rect x="42" y="20" width="156" height="114" rx="10" fill="#fff3dc" stroke="${accent}" stroke-width="2" opacity="0.7"/>
+          <line x1="120" y1="20" x2="120" y2="134" stroke="${accent}" stroke-width="2" opacity="0.5"/>
+          <rect x="26" y="130" width="188" height="10" rx="5" fill="${accent}" opacity="0.45"/>
+          <ellipse cx="118" cy="108" rx="28" ry="24" fill="${ink}" opacity="0.88"/>
+          <path d="M142,122 Q168,128 166,102" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>
+          ${baseCatHead(118, 66, 26, '#362930', '#1a1216', 6)}`;
+      case 'belly_up':
+        return `<ellipse cx="124" cy="108" rx="52" ry="26" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <ellipse cx="128" cy="108" rx="30" ry="14" fill="#ffe6ee"/>
+          <path d="M98,90 Q104,76 112,86 M140,86 Q148,74 156,88" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
+          ${baseCatHead(76, 98, 24, fur, ink, -26)}`;
+      case 'side_look':
+        return `<ellipse cx="128" cy="112" rx="54" ry="25" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M178,108 Q202,94 194,76" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>
+          ${baseCatHead(88, 86, 27, fur, ink, 12)}`;
+      case 'curl_nap':
+        return `<ellipse cx="120" cy="102" rx="50" ry="34" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M162,102 Q178,122 140,128" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>
+          <g transform="translate(106,96)">
+            <path d="M-20,-12 L-24,-34 L-4,-20 Z M18,-12 L24,-34 L4,-20 Z" fill="${fur}" stroke="${ink}" stroke-width="2.2"/>
+            <ellipse cx="0" cy="0" rx="25" ry="21" fill="${fur}" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M-12,0 Q-7,4 -2,0 M4,0 Q9,4 14,0" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <text x="164" y="54" font-size="15" font-weight="800" fill="${accent}">Zzz</text>`;
+      case 'chin_paw':
+        return `<ellipse cx="120" cy="126" rx="46" ry="18" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <ellipse cx="96" cy="128" rx="14" ry="8" fill="${fur}" stroke="${ink}" stroke-width="2.2"/>
+          <ellipse cx="144" cy="128" rx="14" ry="8" fill="${fur}" stroke="${ink}" stroke-width="2.2"/>
+          ${baseCatHead(120, 84, 34)}`;
+      case 'stand_far':
+        return `<rect x="84" y="88" width="76" height="34" rx="17" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M96,120 L96,144 M112,120 L112,144 M142,120 L142,144 M154,120 L154,144" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M158,94 Q182,74 176,48" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>
+          ${baseCatHead(86, 68, 25, fur, ink, -8)}`;
+      case 'stretch':
+        return `<path d="M68,124 Q108,124 128,88 Q148,66 164,84 L168,136 L154,136 L150,104 Q122,124 88,134 L68,134 Z" fill="${fur}" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M164,82 Q186,62 182,42" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>
+          ${baseCatHead(88, 108, 22, fur, ink, 14)}`;
+      case 'beg_stand':
+        return `<ellipse cx="120" cy="112" rx="26" ry="34" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M104,96 Q114,104 118,98 M136,96 Q126,104 122,98" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M110,142 L110,148 M130,142 L130,148" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>
+          ${baseCatHead(120, 62, 26)}`;
+      case 'knead':
+        return `<rect x="52" y="124" width="136" height="22" rx="11" fill="${accent}" opacity="0.28"/>
+          <ellipse cx="126" cy="108" rx="44" ry="22" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M90,122 L84,134 M108,124 L112,136" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
+          ${baseCatHead(96, 76, 26, fur, ink, 10)}`;
+      case 'butterfly':
+        return `<path d="M74,126 Q116,96 146,72" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="5 5"/>
+          <ellipse cx="108" cy="102" rx="34" ry="20" transform="rotate(-28 108 102)" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          ${baseCatHead(132, 72, 23, fur, ink, -16)}
+          <g transform="translate(174,42)">
+            <ellipse cx="-6" cy="-4" rx="7" ry="5" fill="${accent}" opacity="0.85"/>
+            <ellipse cx="6" cy="-4" rx="7" ry="5" fill="${accent}" opacity="0.85"/>
+            <ellipse cx="-5" cy="4" rx="5" ry="4" fill="#ffb3c8"/>
+            <ellipse cx="5" cy="4" rx="5" ry="4" fill="#ffb3c8"/>
+          </g>`;
+      case 'sprint':
+        return `<path d="M36,84 L68,84 M28,104 L64,104 M42,122 L72,122" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" opacity="0.65"/>
+          <ellipse cx="124" cy="102" rx="44" ry="22" transform="rotate(-8 124 102)" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M90,118 L76,136 M156,112 L176,128" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
+          ${baseCatHead(154, 72, 25, fur, ink, 10)}`;
+      case 'tail_swish':
+        return `<path d="M148,116 Q192,102 174,68 Q162,46 184,36" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round"/>
+          <ellipse cx="116" cy="112" rx="38" ry="26" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          ${baseCatHead(98, 72, 27, fur, ink, -12)}`;
+      case 'bat_ball':
+        return `<ellipse cx="104" cy="112" rx="38" ry="24" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <path d="M132,102 Q152,96 160,112" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="174" cy="126" r="14" fill="${accent}" stroke="${ink}" stroke-width="2"/>
+          <path d="M164,120 Q174,126 184,122 M166,132 Q176,126 182,134" fill="none" stroke="#fff" stroke-width="1.6"/>
+          ${baseCatHead(104, 72, 26, fur, ink, 10)}`;
+      case 'peek':
+        return `<rect x="20" y="16" width="64" height="128" rx="10" fill="${accent}" opacity="0.22" stroke="${accent}" stroke-width="2"/>
+          ${baseCatHead(96, 86, 36, fur, ink, 14)}`;
+      case 'wash_face':
+        return `${baseCatHead(120, 84, 38)}
+          <ellipse cx="152" cy="94" rx="14" ry="18" transform="rotate(-24 152 94)" fill="${fur}" stroke="${ink}" stroke-width="2.4"/>
+          <circle cx="150" cy="88" r="3" fill="#ff9ebb"/>`;
+      case 'fisheye':
+        return `${baseCatHead(120, 84, 48)}`;
+      case 'blep':
+        return `${baseCatHead(120, 84, 40)}
+          <path d="M114,98 Q120,116 126,98 Z" fill="#ff6b9d" stroke="${ink}" stroke-width="1.8"/>`;
+      case 'cuddle':
+        return `${baseCatHead(96, 88, 30, '#fffaf7', ink, -10)}
+          ${baseCatHead(144, 88, 30, '#f5e1d3', ink, 10)}
+          <path d="M120,44 C112,32 100,42 120,56 C140,42 128,32 120,44 Z" fill="${accent}"/>`;
+      case 'highfive':
+        return `${baseCatHead(80, 74, 24, '#fffaf7', ink, 8)}
+          ${baseCatHead(160, 74, 24, '#f3d8bd', ink, -8)}
+          <path d="M94,116 Q112,96 118,90 M146,116 Q128,96 122,90" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M120,74 L120,64 M110,78 L104,72 M130,78 L136,72" stroke="${accent}" stroke-width="2.2" stroke-linecap="round"/>`;
+      case 'duo_pose':
+        return `<ellipse cx="86" cy="126" rx="26" ry="22" fill="#fffaf7" stroke="${ink}" stroke-width="2.2"/>
+          <ellipse cx="154" cy="126" rx="26" ry="22" fill="#f3dfd0" stroke="${ink}" stroke-width="2.2"/>
+          ${baseCatHead(86, 78, 26, '#fffaf7', ink, 0)}
+          ${baseCatHead(154, 78, 26, '#f3dfd0', ink, 0)}`;
+      default: // back_cool
+        return `<ellipse cx="92" cy="124" rx="26" ry="22" fill="#fffaf7" stroke="${ink}" stroke-width="2.2"/>
+          <ellipse cx="148" cy="124" rx="26" ry="22" fill="#dfd7e8" stroke="${ink}" stroke-width="2.2"/>
+          ${baseCatHead(88, 76, 26, '#fffaf7', ink, -14)}
+          ${baseCatHead(152, 76, 26, '#dfd7e8', ink, 14)}`;
+    }
+  }
+
+  function svgOutfitArt(art, accent) {
+    const ink = '#23191e';
+    const base = baseCatHead(120, 86, 33);
+    if (art.startsWith('cg_')) {
+      const ahoge = art === 'cg_sweet'
+        ? `<path d="M120,54 C104,30 100,18 120,30 C140,18 136,30 120,54" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`
+        : art === 'cg_messy'
+          ? `<path d="M120,54 Q114,22 146,28 M120,54 Q102,26 88,42" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`
+          : `<path d="M120,54 Q124,26 144,34" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>`;
+      const doodle = art === 'cg_sweet'
+        ? `<path d="M174,56 C166,44 156,54 174,68 C192,54 182,44 174,56 Z" fill="rgba(255,130,168,0.28)" stroke="${ink}" stroke-width="2"/>`
+        : art === 'cg_cool'
+          ? `<path d="M168,46 L168,62 M176,46 L176,62 M162,51 L182,51 M162,57 L182,57" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>`
+          : art === 'cg_messy'
+            ? `<polygon points="62,42 70,40 66,62" fill="#fff" stroke="${ink}" stroke-width="1.8"/><polygon points="75,38 83,38 77,60" fill="#fff" stroke="${ink}" stroke-width="1.8"/>`
+            : `<path d="M174,42 Q174,52 184,52 Q174,52 174,62 Q174,52 164,52 Q174,52 174,42 Z" fill="#fff" stroke="${ink}" stroke-width="1.6"/>`;
+      return `<path d="M84,68 C62,88 64,124 80,148 M156,68 C178,88 176,124 160,148" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M88,62 C70,90 74,120 88,144 M152,62 C170,90 166,120 152,144" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>
+        ${base}
+        <path d="M98,60 Q104,74 102,78 M112,56 Q116,74 114,82 M128,56 Q124,74 126,82 M142,60 Q136,74 138,78" fill="none" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M100,84 Q108,76 116,84 M124,84 Q132,76 140,84" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M95,98 L91,105 M101,98 L97,105 M139,98 L135,105 M145,98 L141,105" stroke="${accent}" stroke-width="1.8" stroke-linecap="round"/>
+        ${ahoge}${doodle}`;
+    }
+    const extra = {
+      maid: `<path d="M88,58 Q120,40 152,58" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="1 10" stroke-linecap="round"/>
+        <path d="M142,50 L166,38 L164,58 Z M142,50 L122,40 L126,58 Z" fill="#ff7aa2" stroke="${ink}" stroke-width="1.8"/>`,
+      ribbon: `<path d="M148,54 C166,36 184,48 172,64 C160,72 150,62 148,54 Z M148,54 C132,36 118,48 130,64 C140,72 146,62 148,54 Z" fill="#ff7aa2" stroke="${ink}" stroke-width="2"/>`,
+      sailor: `<path d="M86,114 L154,114 L144,142 L96,142 Z" fill="#3b82f6" stroke="${ink}" stroke-width="2"/>
+        <path d="M120,118 L108,136 L120,132 L132,136 Z" fill="#ef4444" stroke="${ink}" stroke-width="1.6"/>`,
+      scarf: `<path d="M84,110 Q120,126 156,110 L152,134 Q120,148 88,134 Z" fill="#dc2626" stroke="${ink}" stroke-width="2"/>
+        <path d="M96,116 L96,136 M112,120 L112,140 M128,120 L128,140 M144,116 L144,136" stroke="#fff" stroke-width="1.8" opacity="0.75"/>
+        <circle cx="64" cy="46" r="3" fill="#fff"/><circle cx="180" cy="52" r="4" fill="#fff"/>`,
+      winter_cape: `<path d="M74,114 Q120,100 166,114 L178,150 L62,150 Z" fill="#7aa6d6" stroke="${ink}" stroke-width="2"/>
+        <path d="M74,114 Q120,126 166,114" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`,
+      sakura_kimono: `<path d="M82,114 L120,136 L158,114 L164,148 L76,148 Z" fill="#ff9ebb" stroke="${ink}" stroke-width="2"/>
+        <circle cx="68" cy="52" r="6" fill="#ff8fab"/><circle cx="176" cy="48" r="5" fill="#ffb3c8"/>`,
+      yukata: `<path d="M84,114 L120,134 L156,114 L160,148 L80,148 Z" fill="#7dd3fc" stroke="${ink}" stroke-width="2"/>
+        <circle cx="174" cy="110" r="16" fill="#fff" stroke="${accent}" stroke-width="2"/>
+        <line x1="174" y1="126" x2="174" y2="144" stroke="${ink}" stroke-width="2.4"/>`,
+      gothic: `<path d="M144,50 L166,38 L164,58 Z M144,50 L124,40 L128,58 Z" fill="#2d2236" stroke="${ink}" stroke-width="2"/>
+        <path d="M120,118 L120,136 M113,124 L127,124" stroke="#2d2236" stroke-width="3" stroke-linecap="round"/>`,
+      vampire: `<path d="M68,94 L88,114 L152,114 L172,94 L166,148 L74,148 Z" fill="#23191e" stroke="${ink}" stroke-width="2"/>
+        <circle cx="120" cy="122" r="6" fill="#e11d48"/>`,
+      magic: `<path d="M174,42 A14,14 0 1,0 174,70 A10,10 0 1,1 174,42 Z" fill="#facc15" stroke="#b45309" stroke-width="1.6"/>
+        <line x1="174" y1="70" x2="174" y2="112" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/>`,
+      fairy: `<ellipse cx="74" cy="96" rx="22" ry="12" transform="rotate(-24 74 96)" fill="#a7f3d0" stroke="#059669" stroke-width="1.8" opacity="0.8"/>
+        <ellipse cx="166" cy="96" rx="22" ry="12" transform="rotate(24 166 96)" fill="#a7f3d0" stroke="#059669" stroke-width="1.8" opacity="0.8"/>`,
+      astronaut: `<circle cx="120" cy="84" r="48" fill="rgba(147,197,253,0.22)" stroke="#3b82f6" stroke-width="2.6"/>
+        <path d="M88,58 Q104,44 128,46" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.85"/>`,
+      cyber: `<rect x="86" y="72" width="68" height="22" rx="9" fill="rgba(6,182,212,0.72)" stroke="${ink}" stroke-width="2.2"/>
+        <line x1="94" y1="80" x2="146" y2="80" stroke="#fff" stroke-width="2" opacity="0.8"/>`,
+      royal: `<path d="M100,52 L106,30 L120,42 L134,30 L140,52 Z" fill="#facc15" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M74,116 Q120,108 166,116 L174,150 L66,150 Z" fill="#b91c1c" stroke="${ink}" stroke-width="2"/>`,
+      baroque: `<path d="M82,114 Q94,126 106,116 Q120,128 134,116 Q146,126 158,114 L154,134 Q120,144 86,134 Z" fill="#fff" stroke="${ink}" stroke-width="2"/>`,
+      chef: `<path d="M96,56 C86,36 104,22 120,28 C136,22 154,36 144,56 Z" fill="#fff" stroke="${ink}" stroke-width="2.2"/>
+        <rect x="96" y="50" width="48" height="10" rx="3" fill="#fff" stroke="${ink}" stroke-width="2"/>`,
+      detective: `<path d="M86,58 Q120,30 154,58 Z" fill="#b08968" stroke="${ink}" stroke-width="2.2"/>
+        <circle cx="172" cy="110" r="13" fill="rgba(255,255,255,0.6)" stroke="${ink}" stroke-width="2.2"/>
+        <line x1="181" y1="120" x2="194" y2="134" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>`,
+      pilot: `<rect x="90" y="48" width="26" height="16" rx="7" fill="#94a3b8" stroke="${ink}" stroke-width="2"/>
+        <rect x="124" y="48" width="26" height="16" rx="7" fill="#94a3b8" stroke="${ink}" stroke-width="2"/>
+        <line x1="116" y1="56" x2="124" y2="56" stroke="${ink}" stroke-width="2.4"/>`,
+      birthday: `<polygon points="104,54 120,16 136,54" fill="#ff5c8a" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="120" cy="14" r="5" fill="#facc15" stroke="${ink}" stroke-width="1.6"/>
+        <circle cx="66" cy="48" r="3" fill="#38bdf8"/><circle cx="176" cy="52" r="3" fill="#f59e0b"/>`,
+      christmas: `<path d="M90,56 Q120,16 154,48 L148,58 Z" fill="#dc2626" stroke="${ink}" stroke-width="2"/>
+        <rect x="88" y="52" width="64" height="10" rx="5" fill="#fff" stroke="${ink}" stroke-width="1.8"/>
+        <circle cx="158" cy="48" r="6" fill="#fff" stroke="${ink}" stroke-width="1.8"/>`
+    };
+    return `${base}${extra[art] || ''}`;
+  }
+
+  function svgSceneArt(art, accent) {
+    const map = {
+      bedroom: `<rect x="44" y="24" width="76" height="84" rx="8" fill="#fff" opacity="0.85"/><path d="M44,24 L160,140 L100,140 L44,84 Z" fill="#fff" opacity="0.28"/><rect x="28" y="106" width="184" height="36" rx="14" fill="#fff" stroke="${accent}" stroke-width="2"/>`,
+      windowsill: `<rect x="48" y="20" width="144" height="98" rx="10" fill="#fffbe6" stroke="${accent}" stroke-width="2.2"/><circle cx="160" cy="46" r="14" fill="#facc15"/><rect x="30" y="114" width="180" height="16" rx="6" fill="${accent}" opacity="0.65"/>`,
+      cafe: `<circle cx="120" cy="42" r="16" fill="#fde68a" opacity="0.8"/><rect x="74" y="104" width="92" height="10" rx="5" fill="${accent}"/><path d="M98,74 L142,74 L136,104 L104,104 Z" fill="#fff" stroke="${accent}" stroke-width="2.2"/><path d="M142,80 Q154,80 154,88 Q154,96 140,96" fill="none" stroke="${accent}" stroke-width="2.2"/>`,
+      library: `<rect x="38" y="22" width="164" height="118" rx="10" fill="${accent}" opacity="0.2"/><rect x="52" y="36" width="16" height="40" rx="2" fill="${accent}"/><rect x="72" y="42" width="14" height="34" rx="2" fill="#d97706"/><rect x="90" y="34" width="18" height="42" rx="2" fill="#7c2d12"/><rect x="132" y="38" width="16" height="38" rx="2" fill="${accent}"/><rect x="152" y="32" width="18" height="44" rx="2" fill="#b45309"/><line x1="42" y1="80" x2="198" y2="80" stroke="${accent}" stroke-width="4"/>`,
+      fireplace: `<rect x="54" y="44" width="132" height="96" rx="10" fill="#b45309" opacity="0.28"/><path d="M84,140 L84,96 Q120,66 156,96 L156,140 Z" fill="#2b2026"/><path d="M120,86 C136,106 134,126 120,136 C106,126 104,106 120,86 Z" fill="#f97316"/><path d="M120,104 C128,116 126,128 120,134 C114,128 112,116 120,104 Z" fill="#facc15"/>`,
+      greenhouse: `<path d="M40,136 L40,76 Q120,14 200,76 L200,136 Z" fill="#fff" opacity="0.65" stroke="${accent}" stroke-width="2.4"/><line x1="120" y1="36" x2="120" y2="136" stroke="${accent}" stroke-width="1.6" opacity="0.5"/><circle cx="84" cy="116" r="18" fill="${accent}" opacity="0.65"/><circle cx="152" cy="114" r="22" fill="#34d399" opacity="0.65"/>`,
+      sakura: `<path d="M22,42 Q96,52 162,28" fill="none" stroke="#8b5a6b" stroke-width="5" stroke-linecap="round"/><circle cx="84" cy="44" r="18" fill="#ff9ebb" opacity="0.85"/><circle cx="118" cy="36" r="22" fill="#ffb3c8" opacity="0.9"/><circle cx="152" cy="38" r="16" fill="#ff8fab" opacity="0.85"/><ellipse cx="74" cy="108" rx="6" ry="3.5" transform="rotate(28 74 108)" fill="#ff7aa2"/><ellipse cx="164" cy="96" rx="6" ry="3.5" transform="rotate(-20 164 96)" fill="#ff7aa2"/>`,
+      snowfield: `<path d="M0,112 Q80,82 150,108 Q195,94 240,106 L240,160 L0,160 Z" fill="#fff" opacity="0.92"/><circle cx="182" cy="42" r="16" fill="#fff" opacity="0.9"/><circle cx="62" cy="48" r="3" fill="#fff"/><circle cx="114" cy="64" r="3.5" fill="#fff"/><circle cx="144" cy="38" r="2.5" fill="#fff"/>`,
+      beach: `<circle cx="120" cy="76" r="24" fill="#fb923c"/><path d="M0,92 Q60,82 120,92 Q180,102 240,90 L240,124 L0,124 Z" fill="#38bdf8" opacity="0.78"/><path d="M0,120 Q120,108 240,122 L240,160 L0,160 Z" fill="#fde68a"/>`,
+      starry: `<rect x="0" y="0" width="240" height="160" fill="#1e1b4b" opacity="0.88"/><path d="M0,122 Q120,98 240,124 L240,160 L0,160 Z" fill="#312e81"/><circle cx="52" cy="40" r="2.2" fill="#fff"/><circle cx="96" cy="28" r="3" fill="#fde68a"/><circle cx="154" cy="46" r="2" fill="#fff"/><circle cx="188" cy="32" r="2.8" fill="#c4b5fd"/><path d="M36,78 Q120,38 206,58" fill="none" stroke="#818cf8" stroke-width="14" opacity="0.22" stroke-linecap="round"/>`,
+      garden: `<circle cx="72" cy="54" r="16" fill="#f472b6" opacity="0.75"/><circle cx="168" cy="58" r="18" fill="#fb7185" opacity="0.75"/><path d="M90,102 L150,102 L144,126 L96,126 Z" fill="#fff" stroke="${accent}" stroke-width="2"/><ellipse cx="120" cy="128" rx="40" ry="6" fill="#fff" stroke="${accent}" stroke-width="2"/>`,
+      ginkgo: `<rect x="114" y="88" width="12" height="54" rx="4" fill="#92400e"/><circle cx="120" cy="64" r="36" fill="#facc15"/><circle cx="92" cy="74" r="22" fill="#f59e0b" opacity="0.88"/><circle cx="148" cy="74" r="22" fill="#fbbf24" opacity="0.88"/>`,
+      kyoto: `<line x1="20" y1="36" x2="220" y2="36" stroke="#2b2026" stroke-width="2.4"/><ellipse cx="76" cy="62" rx="16" ry="22" fill="#ef4444" stroke="#2b2026" stroke-width="2"/><ellipse cx="164" cy="62" rx="16" ry="22" fill="#ef4444" stroke="#2b2026" stroke-width="2"/><path d="M40,144 L96,94 L144,94 L200,144 Z" fill="#2b2026" opacity="0.18"/>`,
+      cyber_st: `<rect x="0" y="0" width="240" height="160" fill="#18122b" opacity="0.92"/><rect x="34" y="42" width="38" height="96" fill="#312e81"/><rect x="90" y="28" width="46" height="110" fill="#4c1d95"/><rect x="152" y="52" width="48" height="86" fill="#1e3a8a"/><rect x="44" y="56" width="18" height="6" fill="#22d3ee"/><rect x="102" y="46" width="22" height="8" fill="#f472b6"/><rect x="164" y="68" width="24" height="6" fill="#38bdf8"/>`,
+      castle: `<path d="M74,126 L74,78 L92,78 L92,54 L106,30 L120,54 L134,30 L148,54 L148,78 L166,78 L166,126 Z" fill="#fff" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="64" cy="128" r="22" fill="#fff"/><circle cx="104" cy="134" r="26" fill="#fff"/><circle cx="146" cy="132" r="24" fill="#fff"/><circle cx="182" cy="128" r="20" fill="#fff"/>`,
+      studio: `<ellipse cx="120" cy="124" rx="68" ry="18" fill="${accent}" opacity="0.18"/><path d="M68,26 L172,26 L196,124 L44,124 Z" fill="#fff" opacity="0.5"/><rect x="94" y="18" width="52" height="12" rx="4" fill="${accent}"/>`
+    };
+    return map[art] || '';
+  }
+
+  function svgStyleArt(art, accent) {
+    const ink = '#23191e';
+    switch (art) {
+      case 'manga':
+        return `${svgOutfitArt('cg_sweet', accent)}`;
+      case 'watercolor':
+        return `<circle cx="96" cy="76" r="42" fill="#93c5fd" opacity="0.45"/><circle cx="144" cy="86" r="40" fill="#f9a8d4" opacity="0.45"/><circle cx="120" cy="64" r="32" fill="#fde68a" opacity="0.45"/>${baseCatHead(120, 84, 30, '#fff', '#475569')}`;
+      case 'oil':
+        return `<rect x="48" y="18" width="144" height="124" rx="10" fill="#3b2618" stroke="#d97706" stroke-width="6"/>${baseCatHead(120, 84, 30, '#f8e6ce', '#2b180e')}`;
+      case 'ghibli':
+        return `<circle cx="76" cy="48" r="22" fill="#fff" opacity="0.9"/><circle cx="106" cy="44" r="26" fill="#fff" opacity="0.95"/><path d="M0,114 Q120,84 240,116 L240,160 L0,160 Z" fill="#4ade80" opacity="0.65"/>${baseCatHead(120, 92, 26)}`;
+      case 'pencil':
+        return `<path d="M36,130 L204,130" stroke="${accent}" stroke-width="2" stroke-dasharray="6 4"/>${baseCatHead(112, 82, 30, '#fffaf0', '#78350f')}<polygon points="164,114 192,46 202,52 174,120" fill="${accent}" stroke="${ink}" stroke-width="1.8"/>`;
+      case 'ukiyoe':
+        return `<path d="M18,128 Q64,74 110,112 Q156,64 222,126 L222,150 L18,150 Z" fill="#1d4ed8" opacity="0.72"/><circle cx="176" cy="42" r="16" fill="#ef4444" opacity="0.88"/>${baseCatHead(96, 84, 26, '#fff8eb', '#1e293b')}`;
+      case 'pixel':
+        return `<g fill="${accent}">
+          <rect x="84" y="44" width="14" height="14"/><rect x="142" y="44" width="14" height="14"/>
+          <rect x="84" y="58" width="72" height="56"/><rect x="98" y="74" width="12" height="12" fill="#fff"/>
+          <rect x="130" y="74" width="12" height="12" fill="#fff"/><rect x="114" y="90" width="12" height="8" fill="#ff9ebb"/>
+        </g>`;
+      case 'blindbox':
+        return `<defs><radialGradient id="bb" cx="38%" cy="32%" r="65%"><stop offset="0%" stop-color="#fff"/><stop offset="100%" stop-color="#fbcfe8"/></radialGradient></defs>
+          <ellipse cx="120" cy="136" rx="44" ry="10" fill="${accent}" opacity="0.22"/>
+          ${baseCatHead(120, 82, 36, 'url(#bb)', '#be185d')}`;
+      case 'sticker':
+        return `<g filter="drop-shadow(0 4px 8px rgba(0,0,0,0.12))">
+          <circle cx="120" cy="84" r="46" fill="#fff"/>
+          ${baseCatHead(120, 86, 33, '#fff7ed', ink, -8)}
+        </g>`;
+      case 'felt':
+        return `<circle cx="120" cy="84" r="44" fill="#f3e0cf" stroke="#c27d52" stroke-width="3" stroke-dasharray="3 3"/>${baseCatHead(120, 86, 30, '#faefe5', '#8c5332')}`;
+      case 'film':
+        return `<rect x="34" y="20" width="172" height="120" rx="8" fill="#2b2126"/><rect x="48" y="34" width="144" height="92" rx="4" fill="#f7ede2"/>
+          <rect x="39" y="36" width="5" height="10" fill="#fff"/><rect x="39" y="74" width="5" height="10" fill="#fff"/><rect x="39" y="112" width="5" height="10" fill="#fff"/>
+          <rect x="196" y="36" width="5" height="10" fill="#fff"/><rect x="196" y="74" width="5" height="10" fill="#fff"/><rect x="196" y="112" width="5" height="10" fill="#fff"/>
+          ${baseCatHead(120, 82, 26)}`;
+      default: // korean
+        return `<circle cx="120" cy="80" r="50" fill="#fff" opacity="0.72"/>${baseCatHead(120, 84, 34, '#fff', '#6d5360')}`;
+    }
+  }
+
+  function renderCardSVG(libKey, item) {
+    const [bg, accent] = item.pal;
+    let inner = '';
+    if (libKey === 'pose') inner = svgPoseBody(item.art, accent);
+    else if (libKey === 'outfit') inner = svgOutfitArt(item.art, accent);
+    else if (libKey === 'scene') inner = svgSceneArt(item.art, accent);
+    else inner = svgStyleArt(item.art, accent);
+
+    return `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${item.name}">
+      <rect width="240" height="160" fill="${bg}"/>
+      <circle cx="28" cy="24" r="24" fill="${accent}" opacity="0.12"/>
+      <circle cx="218" cy="142" r="32" fill="${accent}" opacity="0.12"/>
+      ${inner}
+    </svg>`;
+  }
+
+  function renderHeroSVG() {
+    return `<svg viewBox="0 0 420 300" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fff0f5"/><stop offset="100%" stop-color="#fff7eb"/>
+        </linearGradient>
+      </defs>
+      <rect width="420" height="300" fill="url(#hbg)"/>
+      <circle cx="340" cy="56" r="52" fill="#ff8fab" opacity="0.16"/>
+      <circle cx="64" cy="250" r="46" fill="#fbbf24" opacity="0.16"/>
+      <!-- 中央猫娘线稿主角 -->
+      <g transform="translate(88, 22) scale(1.18)">
+        <rect x="26" y="16" width="152" height="186" rx="18" fill="#fff" stroke="#f0d4df" stroke-width="2"/>
+        <path d="M62,74 C36,104 42,148 58,176 M142,74 C168,104 162,148 146,176" fill="none" stroke="#23191e" stroke-width="3.6" stroke-linecap="round"/>
+        ${baseCatHead(102, 102, 36, '#fffaf7', '#23191e', -6)}
+        <path d="M102,64 C84,38 80,26 102,38 C124,26 120,38 102,64" fill="none" stroke="#23191e" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M78,76 Q84,92 82,96 M94,70 Q98,90 96,98 M110,70 Q106,90 108,98 M126,76 Q120,92 122,96" fill="none" stroke="#23191e" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M78,100 Q88,92 96,100 M108,100 Q116,92 126,100" fill="none" stroke="#23191e" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M74,116 L70,124 M80,116 L76,124 M122,116 L118,124 M128,116 L124,124" stroke="#ff5c8a" stroke-width="2" stroke-linecap="round"/>
+        <path d="M156,64 C148,52 138,62 156,76 C174,62 164,52 156,64 Z" fill="rgba(255,92,138,0.28)" stroke="#23191e" stroke-width="2"/>
+      </g>
+      <!-- 悬浮画布四维标签卡 -->
+      <g font-family="sans-serif" font-weight="700" font-size="12">
+        <rect x="18" y="34" width="96" height="34" rx="10" fill="#fff" stroke="#f0c4d2" stroke-width="1.5"/>
+        <circle cx="34" cy="51" r="5" fill="#ff5c8a"/><text x="46" y="55" fill="#23191e">姿势 · 歪头</text>
+        <rect x="304" y="42" width="98" height="34" rx="10" fill="#fff" stroke="#f0c4d2" stroke-width="1.5"/>
+        <circle cx="320" cy="59" r="5" fill="#f59e0b"/><text x="332" y="63" fill="#23191e">造型 · 线稿</text>
+        <rect x="16" y="218" width="98" height="34" rx="10" fill="#fff" stroke="#f0c4d2" stroke-width="1.5"/>
+        <circle cx="32" cy="235" r="5" fill="#38bdf8"/><text x="44" y="239" fill="#23191e">场景 · 樱花</text>
+        <rect x="302" y="216" width="102" height="34" rx="10" fill="#fff" stroke="#f0c4d2" stroke-width="1.5"/>
+        <circle cx="318" cy="233" r="5" fill="#8b5cf6"/><text x="330" y="237" fill="#23191e">画风 · 漫画</text>
+      </g>
+    </svg>`;
+  }
+
+  // =========================================================================
+  // 3. 本地持久化安全读写（收藏、常用组合、主题、API Key）
+  // =========================================================================
+  function lsGet(k, fallback) {
+    try { const v = localStorage.getItem(k); return v === null ? fallback : v; } catch (_) { return fallback; }
+  }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+  function lsJsonGet(k, fallback) {
+    try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (_) { return fallback; }
+  }
+
+  // 状态
+  let curLib = 'pose';
+  let curCat = '全部';
+  let onlyFav = false;
+  let searchQuery = '';
+  const sel = {
+    pose: LIBS.pose.items[1],     // 歪头杀
+    outfit: LIBS.outfit.items[0], // 甜妹猫娘线稿
+    scene: LIBS.scene.items[0],   // 奶油柔光卧室
+    style: LIBS.style.items[0]    // 少女漫画线稿叠加
+  };
+  let favSet = new Set(lsJsonGet('pawpose_favs', []));
+  let savedCombos = lsJsonGet('pawpose_combos', []);
+  let petPhotoDataUrl = null;
+  let aiResultUrl = null;
+
+  // DOM
+  const tabsEl = document.getElementById('tabs');
+  const filterBarEl = document.getElementById('filterBar');
+  const gridEl = document.getElementById('grid');
+  const nodesGridEl = document.getElementById('nodesGrid');
+  const promptBox = document.getElementById('promptBox');
+  const extraNote = document.getElementById('extraNote');
+  const selCountLabel = document.getElementById('selCountLabel');
+  const savedCombosEl = document.getElementById('savedCombos');
+  const searchInput = document.getElementById('searchInput');
+  const toastEl = document.getElementById('toast');
+
+  document.getElementById('heroArt').innerHTML = renderHeroSVG();
+  document.getElementById('sPose').textContent = LIBS.pose.items.length;
+  document.getElementById('sOutfit').textContent = LIBS.outfit.items.length;
+  document.getElementById('sScene').textContent = LIBS.scene.items.length;
+  document.getElementById('sStyle').textContent = LIBS.style.items.length;
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function copyText(text, label) {
+    if (!text.trim()) { showToast('请先选择至少一张卡片'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('已复制' + label)).catch(() => fallbackCopy(text, label));
+    } else {
+      fallbackCopy(text, label);
+    }
+  }
+  function fallbackCopy(text, label) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('已复制' + label); } catch (_) { showToast('复制失败，请手动选中复制'); }
+    document.body.removeChild(ta);
+  }
+
+  // =========================================================================
+  // 4. 渲染图库 Tabs、分类筛选与卡片网格
+  // =========================================================================
+  function renderTabs() {
+    tabsEl.innerHTML = '';
+    Object.entries(LIBS).forEach(([k, v]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tab-btn' + (curLib === k ? ' on' : '');
+      b.innerHTML = `${v.name}<span class="cnt">${v.items.length}</span>`;
+      b.addEventListener('click', () => {
+        curLib = k; curCat = '全部';
+        renderTabs(); renderFilters(); renderGrid();
+      });
+      tabsEl.appendChild(b);
+    });
+  }
+
+  function renderFilters() {
+    const items = LIBS[curLib].items;
+    const cats = ['全部', ...Array.from(new Set(items.map(i => i.cat)))];
+    filterBarEl.innerHTML = '';
+
+    cats.forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cat-pill' + (!onlyFav && curCat === c ? ' on' : '');
+      b.textContent = c;
+      b.addEventListener('click', () => {
+        onlyFav = false; curCat = c;
+        renderFilters(); renderGrid();
+      });
+      filterBarEl.appendChild(b);
+    });
+
+    const favCount = items.filter(i => favSet.has(i.id)).length;
+    const fb = document.createElement('button');
+    fb.type = 'button';
+    fb.className = 'cat-pill fav-pill' + (onlyFav ? ' on' : '');
+    fb.textContent = `★ 我的收藏 (${favCount})`;
+    fb.addEventListener('click', () => {
+      onlyFav = !onlyFav;
+      renderFilters(); renderGrid();
+    });
+    filterBarEl.appendChild(fb);
+  }
+
+  function renderGrid() {
+    const q = searchQuery.trim().toLowerCase();
+    const list = LIBS[curLib].items.filter(it => {
+      if (onlyFav && !favSet.has(it.id)) return false;
+      if (!onlyFav && curCat !== '全部' && it.cat !== curCat) return false;
+      if (q && !(it.name.toLowerCase().includes(q) || it.en.toLowerCase().includes(q) || it.cat.toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    gridEl.innerHTML = '';
+    if (!list.length) {
+      gridEl.innerHTML = `<div class="empty-state">没有找到匹配的卡片，试试清空搜索或切换分类。</div>`;
+      return;
+    }
+
+    list.forEach(it => {
+      const isSel = sel[curLib] && sel[curLib].id === it.id;
+      const isFav = favSet.has(it.id);
+      const card = document.createElement('div');
+      card.className = 'card' + (isSel ? ' sel' : '');
+      card.innerHTML = `
+        <div class="card-art">
+          <span class="sel-badge">已在画布</span>
+          <button class="fav-btn ${isFav ? 'on' : ''}" type="button" title="收藏/取消收藏">${isFav ? '★' : '☆'}</button>
+          ${renderCardSVG(curLib, it)}
+        </div>
+        <div class="card-body">
+          <div class="card-top">
+            <h3>${it.name}</h3>
+            <span class="card-tag">${it.cat}</span>
+          </div>
+          <p>${it.en}</p>
+        </div>
+      `;
+
+      card.querySelector('.fav-btn').addEventListener('click', ev => {
+        ev.stopPropagation();
+        if (favSet.has(it.id)) favSet.delete(it.id); else favSet.add(it.id);
+        lsSet('pawpose_favs', JSON.stringify([...favSet]));
+        renderFilters(); renderGrid();
+      });
+
+      card.addEventListener('click', () => {
+        sel[curLib] = isSel ? null : it;
+        renderGrid(); renderCanvasBoard();
+        if (!isSel) showToast(`已加入画布：${it.name}`);
+      });
+
+      gridEl.appendChild(card);
+    });
+  }
+
+  // =========================================================================
+  // 5. 渲染画布创作台 + 实时中英文提示词拼接 + 常用组合
+  // =========================================================================
+  function buildPrompts() {
+    const keys = Object.keys(LIBS);
+    const chosen = keys.map(k => sel[k]).filter(Boolean);
+    const extra = extraNote.value.trim();
+    selCountLabel.textContent = `已选 ${chosen.length} / 4 维`;
+
+    if (!chosen.length && !extra) {
+      return { zh: '', en: '', combined: '' };
+    }
+    const zhParts = chosen.map(it => it.name);
+    if (extra) zhParts.push(extra);
+    const zh = `保留照片中这只宠物的品种、花色、脸型和表情不变，${zhParts.join('，')}。构图精致，毛发细节清晰，高保真质感。`;
+
+    const enParts = chosen.map(it => it.en);
+    if (extra) enParts.push(extra);
+    const en = `Keep the exact same pet (breed, fur markings, face, expression) from the uploaded photo, ${enParts.join(', ')}. Masterpiece, ultra detailed fur, clean composition, high quality.`;
+
+    return { zh, en, combined: `${zh}\n\nEN: ${en}` };
+  }
+
+  function renderCanvasBoard() {
+    nodesGridEl.innerHTML = '';
+    Object.entries(LIBS).forEach(([k, v]) => {
+      const it = sel[k];
+      const node = document.createElement('div');
+      if (it) {
+        node.className = 'node-card';
+        node.innerHTML = `
+          <button class="node-rm" type="button" title="从画布移除">×</button>
+          <div class="node-art">${renderCardSVG(k, it)}</div>
+          <div class="node-info">
+            <div class="node-k">${v.name} · ${it.cat}</div>
+            <div class="node-v">${it.name}</div>
+          </div>
+        `;
+        node.querySelector('.node-rm').addEventListener('click', () => {
+          sel[k] = null;
+          renderGrid(); renderCanvasBoard();
+        });
+      } else {
+        node.className = 'node-card empty';
+        node.innerHTML = `<div style="font-weight:700;margin-bottom:4px">+ 选择${v.short}</div><div>点击前往${v.name}</div>`;
+        node.addEventListener('click', () => {
+          curLib = k; curCat = '全部'; onlyFav = false;
+          renderTabs(); renderFilters(); renderGrid();
+          tabsEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+      nodesGridEl.appendChild(node);
+    });
+
+    const p = buildPrompts();
+    promptBox.value = p.combined;
+  }
+
+  function renderSavedCombos() {
+    savedCombosEl.innerHTML = '';
+    if (!savedCombos.length) {
+      savedCombosEl.innerHTML = `<span style="font-size:12px;color:var(--muted)">暂无保存组合，点击上方「💾 保存当前组合」即可收藏常用搭配。</span>`;
+      return;
+    }
+    savedCombos.forEach((combo, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'combo-chip';
+      chip.innerHTML = `<span>✨ ${combo.label}</span><button class="combo-del" type="button" title="删除">×</button>`;
+      chip.addEventListener('click', () => {
+        Object.keys(LIBS).forEach(k => {
+          const id = combo.ids[k];
+          sel[k] = id ? (LIBS[k].items.find(x => x.id === id) || null) : null;
+        });
+        extraNote.value = combo.extra || '';
+        renderGrid(); renderCanvasBoard();
+        showToast('已载入组合：' + combo.label);
+      });
+      chip.querySelector('.combo-del').addEventListener('click', ev => {
+        ev.stopPropagation();
+        savedCombos.splice(idx, 1);
+        lsSet('pawpose_combos', JSON.stringify(savedCombos));
+        renderSavedCombos();
+      });
+      savedCombosEl.appendChild(chip);
+    });
+  }
+
+  function randomizeCombo() {
+    Object.entries(LIBS).forEach(([k, v]) => {
+      sel[k] = v.items[Math.floor(Math.random() * v.items.length)];
+    });
+    renderGrid(); renderCanvasBoard();
+    showToast('已为你随机混搭一套新灵感');
+  }
+
+  // =========================================================================
+  // 6. 事件绑定（搜索、主题、照片上传、复制、保存组合、AI 生图）
+  // =========================================================================
+  searchInput.addEventListener('input', () => {
+    searchQuery = searchInput.value;
+    renderGrid();
+  });
+
+  extraNote.addEventListener('input', () => {
+    promptBox.value = buildPrompts().combined;
+  });
+
+  document.getElementById('copyZhBtn').addEventListener('click', () => {
+    const raw = promptBox.value.split('\n\nEN:')[0] || promptBox.value;
+    copyText(raw, '中文提示词');
+  });
+
+  document.getElementById('copyEnBtn').addEventListener('click', () => {
+    const parts = promptBox.value.split('EN: ');
+    copyText(parts[1] || promptBox.value, '英文提示词');
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    Object.keys(LIBS).forEach(k => sel[k] = null);
+    extraNote.value = '';
+    renderGrid(); renderCanvasBoard();
+    showToast('画布已清空');
+  });
+
+  document.getElementById('randBtn').addEventListener('click', randomizeCombo);
+  document.getElementById('heroRandBtn').addEventListener('click', () => {
+    randomizeCombo();
+    document.getElementById('studio').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  document.getElementById('jumpStudioBtn').addEventListener('click', () => {
+    document.getElementById('studio').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  document.getElementById('saveComboBtn').addEventListener('click', () => {
+    const chosen = Object.keys(LIBS).map(k => sel[k]).filter(Boolean);
+    if (!chosen.length) { showToast('画布为空，先选几张卡片吧'); return; }
+    const label = chosen.slice(0, 2).map(x => x.name).join(' + ') + (chosen.length > 2 ? ` 等${chosen.length}项` : '');
+    const ids = {};
+    Object.keys(LIBS).forEach(k => { ids[k] = sel[k] ? sel[k].id : null; });
+    savedCombos.unshift({ label, ids, extra: extraNote.value.trim() });
+    if (savedCombos.length > 12) savedCombos.pop();
+    lsSet('pawpose_combos', JSON.stringify(savedCombos));
+    renderSavedCombos();
+    showToast('已保存到常用组合');
+  });
+
+  // 深浅色主题切换
+  const themeBtn = document.getElementById('themeBtn');
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? '☀️ 浅色' : '🌙 深色';
+    lsSet('pawpose_theme', theme);
+  }
+  applyTheme(lsGet('pawpose_theme', 'light'));
+  themeBtn.addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+  });
+
+  // 宠物照片上传
+  const petFile = document.getElementById('petFile');
+  const petThumb = document.getElementById('petThumb');
+  const petFileName = document.getElementById('petFileName');
+  document.getElementById('pickPetBtn').addEventListener('click', () => petFile.click());
+  petThumb.addEventListener('click', () => petFile.click());
+
+  petFile.addEventListener('change', () => {
+    const f = petFile.files && petFile.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      petPhotoDataUrl = reader.result;
+      petThumb.innerHTML = `<img src="${petPhotoDataUrl}" alt="宠物照片预览">`;
+      petFileName.textContent = f.name;
+      document.getElementById('aiStatus').textContent = '宠物照片已就绪，填入 API Key 即可一键生成！';
+      showToast('已载入宠物照片');
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // =========================================================================
+  // 7. AI 生图接口（沿用 v7 实测接口：AIHubMix Nano Banana 3 / 火山方舟 Seedream 5.5）
+  // =========================================================================
+  const providerEl = document.getElementById('aiProvider');
+  const keyEl = document.getElementById('aiKey');
+  const aiStatusEl = document.getElementById('aiStatus');
+  const aiResultEl = document.getElementById('aiResult');
+  const aiSaveBtn = document.getElementById('aiSaveBtn');
+  const aiGenBtn = document.getElementById('aiGenBtn');
+
+  function loadApiKey() {
+    keyEl.value = lsGet('pawpose_key_' + providerEl.value, '') || lsGet('catgirl_key_' + providerEl.value, '');
+  }
+  providerEl.addEventListener('change', loadApiKey);
+  loadApiKey();
+  keyEl.addEventListener('change', () => lsSet('pawpose_key_' + providerEl.value, keyEl.value.trim()));
+
+  async function genAIHubMix(key, prompt) {
+    const [meta, b64] = petPhotoDataUrl.split(',');
+    const mime = (meta.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+    const res = await fetch('https://aihubmix.com/gemini/v1beta/models/gemini-nano-banana-3:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64 } }] }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((data.error && data.error.message) || ('请求失败 HTTP ' + res.status));
+    const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+    const imgPart = parts.find(p => (p.inlineData || p.inline_data) && !(p.thought));
+    if (!imgPart) throw new Error('模型没有返回图片，请重试一次');
+    const d = imgPart.inlineData || imgPart.inline_data;
+    return 'data:' + (d.mimeType || d.mime_type || 'image/png') + ';base64,' + d.data;
+  }
+
+  async function genSeedream(key, prompt) {
+    const res = await fetch('https://ark.cn-beijing.volces.com/api/v3/images/generations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: 'doubao-seedream-5-5-261028',
+        prompt: prompt,
+        image: petPhotoDataUrl,
+        size: '2K',
+        response_format: 'b64_json',
+        watermark: false
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error((data.error && data.error.message) || ('请求失败 HTTP ' + res.status));
+    const item = (data.data || [])[0] || {};
+    if (item.b64_json) return 'data:image/png;base64,' + item.b64_json;
+    if (item.url) return item.url;
+    throw new Error('模型没有返回图片，请重试一次');
+  }
+
+  aiGenBtn.addEventListener('click', async () => {
+    const key = keyEl.value.trim();
+    if (!petPhotoDataUrl) { aiStatusEl.textContent = '请先在左侧画布上传一张宠物照片。'; return; }
+    if (!key) { aiStatusEl.textContent = '请先填写 API Key（AIHubMix 或火山方舟控制台获取）。'; return; }
+    const p = buildPrompts();
+    const enPrompt = (promptBox.value.split('EN: ')[1] || p.en || promptBox.value).trim();
+    if (!enPrompt) { aiStatusEl.textContent = '请先在图库中至少选择一张卡片拼接提示词。'; return; }
+
+    lsSet('pawpose_key_' + providerEl.value, key);
+    aiGenBtn.disabled = true;
+    aiGenBtn.textContent = '⏳ 生成中…约 20–60 秒';
+    aiStatusEl.textContent = '正在调用 AI 生图，请稍候，不要重复点击…';
+
+    try {
+      aiResultUrl = providerEl.value === 'seedream'
+        ? await genSeedream(key, enPrompt)
+        : await genAIHubMix(key, enPrompt);
+      aiResultEl.src = aiResultUrl;
+      aiResultEl.style.display = 'block';
+      aiSaveBtn.style.display = 'block';
+      aiStatusEl.textContent = '生成完成！可点击下方按钮下载，或更换画布卡片再生成。';
+    } catch (err) {
+      aiStatusEl.textContent = '生成失败：' + err.message + '（请检查 Key、余额或网络）';
+    } finally {
+      aiGenBtn.disabled = false;
+      aiGenBtn.textContent = '✨ 用当前画布提示词 + 宠物照生成';
+    }
+  });
+
+  aiSaveBtn.addEventListener('click', () => {
+    if (!aiResultUrl) return;
+    const a = document.createElement('a');
+    a.download = 'pawpose-ai.png';
+    a.href = aiResultUrl;
+    a.click();
+  });
+
+  // 初始化渲染
+  renderTabs();
+  renderFilters();
+  renderGrid();
+  renderCanvasBoard();
+  renderSavedCombos();
+})();
+</script>
+</body>
+</html>
