@@ -430,8 +430,8 @@
     </label>
     <label class="slider-row">
       <span class="lbl">发量</span>
-      <input type="range" id="hairAmt" min="30" max="140" value="85">
-      <span class="val" id="hairAmtVal">85</span>
+      <input type="range" id="hairAmt" min="30" max="140" value="115">
+      <span class="val" id="hairAmtVal">115</span>
     </label>
     <label class="slider-row">
       <span class="lbl">腮红</span>
@@ -1464,16 +1464,46 @@
     // 1. 腮红（先贴合在猫脸上，处于发丝之下，融合感更真实）
     drawBlush(c, p, rx, ry, tilt, makeRng(991));
 
-    // 2. 眼睛眼线、睫毛、高光与眉毛
-    drawEyesAndBrows(c, p, rx, ry, tilt);
+    // 2. 眼睛眼线、睫毛、高光与眉毛（真猫照片/视频保留真实眼睛，不重绘，避免高光错位）
+    const realMode = !!(img || videoOn);
+    if (!realMode) drawEyesAndBrows(c, p, rx, ry, tilt);
 
     // 3. 头发、碎刘海、呆毛、涂鸦（在猫头局部坐标系内随歪头角度旋转）
     c.save();
     c.translate(x, y);
     c.rotate(tilt);
 
-    drawSideLongHair(c, p, rx, ry, sway, rand);
-    drawWispyBangs(c, p, rx, ry, sway, makeRng(733));
+    if (realMode) {
+      // 发量底形：两侧半透明奶油色发团，给线稿体积感（真猫毛色上纯线条会显单薄杂乱）
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(side * rx * 0.30, -ry * 0.95);
+        c.bezierCurveTo(side * rx * 1.25, -ry * 0.85, side * rx * 1.30, ry * 0.55, side * rx * 1.02, ry * 1.55);
+        c.bezierCurveTo(side * rx * 0.88, ry * 1.15, side * rx * 0.80, ry * 0.30, side * rx * 0.72, -ry * 0.55);
+        c.bezierCurveTo(side * rx * 0.62, -ry * 0.88, side * rx * 0.45, -ry * 0.95, side * rx * 0.30, -ry * 0.95);
+        c.closePath();
+        c.fillStyle = 'rgba(255, 243, 238, 0.22)';
+        c.fill();
+      }
+      // 两侧长发裁剪到脸部椭圆外，发丝不横穿眼睛和脸颊
+      c.save();
+      c.beginPath();
+      c.rect(-W, -H, W * 2, H * 2);
+      c.ellipse(0, ry * 0.08, rx * 0.80, ry * 0.84, 0, 0, Math.PI * 2);
+      c.clip('evenodd');
+      drawSideLongHair(c, p, rx, ry, sway, rand);
+      c.restore();
+      // 刘海只落在额头区（眼线以上），不遮眼睛
+      c.save();
+      c.beginPath();
+      c.rect(-W, -H, W * 2, H - ry * 0.02);
+      c.clip();
+      drawWispyBangs(c, p, rx, ry, sway, makeRng(733));
+      c.restore();
+    } else {
+      drawSideLongHair(c, p, rx, ry, sway, rand);
+      drawWispyBangs(c, p, rx, ry, sway, makeRng(733));
+    }
     drawFlyawaysAndAhoge(c, p, rx, ry, sway, makeRng(419));
     drawDoodles(c, p, rx, ry, t);
 
