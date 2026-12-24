@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>CatGirl Filter 猫娘滤镜 v3 AI高保真</title>
+<style>
+  :root {
+    --bg: #120f12;
+    --panel: #1e181d;
+    --panel-2: #2b2229;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #fff7fa;
+    --muted: #bfa8b4;
+    --accent: #ff5c8a;
+    --accent-2: #ff85a8;
+    --accent-soft: rgba(255, 92, 138, 0.16);
+    --ok: #5be3a8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 10px 12px 32px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand h1 {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff5c8a, #ff8fab);
+    color: #fff;
+  }
+  .top-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: #ffd0de;
+  }
+
+  /* 预览舞台（抖音竖屏 3:4 风格） */
+  .stage-wrap {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #221b20;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--border);
+  }
+  canvas#cv {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  canvas#cv:active { cursor: grabbing; }
+  .stage-pill {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(18, 15, 18, 0.68);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: 11px;
+    color: #f7e4ec;
+    pointer-events: none;
+    max-width: calc(100% - 90px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--ok);
+    flex: none;
+  }
+  .dot.rec {
+    background: #ff3b5c;
+    box-shadow: 0 0 8px #ff3b5c;
+    animation: pulse 1s infinite;
+  }
+  .dot.busy {
+    background: #ffd166;
+    animation: pulse 0.8s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.8); }
+  }
+  .stage-right-tools {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fab-mini {
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(18, 15, 18, 0.68);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .fab-mini:active { transform: scale(0.95); }
+
+  /* 状态栏 */
+  #status {
+    font-size: 12.5px;
+    color: #ffd7e4;
+    min-height: 20px;
+    margin: 8px 2px 6px;
+    line-height: 1.45;
+  }
+
+  /* 面板卡片 */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .row + .row { margin-top: 8px; }
+  button.btn {
+    flex: 1;
+    min-width: 96px;
+    padding: 12px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ff5c8a, #ff7aa2);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s, background 0.15s;
+  }
+  button.btn:active { transform: scale(0.97); }
+  button.btn.ghost {
+    background: var(--panel-2);
+    color: #ffe2ec;
+    border: 1px solid var(--border);
+  }
+  button.btn.ai {
+    background: linear-gradient(135deg, #6b5cff, #9b6dff);
+    color: #fff;
+  }
+  button.btn.danger {
+    background: linear-gradient(135deg, #ff3b5c, #ff637d);
+    color: #fff;
+  }
+  button.btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* 预设选择 */
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .preset-btn {
+    padding: 10px 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: #f3dce5;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: all 0.15s;
+  }
+  .preset-btn small {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .preset-btn.on {
+    background: #fff;
+    color: #d8366d;
+    border-color: #fff;
+    box-shadow: 0 4px 14px rgba(255, 92, 138, 0.28);
+  }
+  .preset-btn.on small { color: #b54e72; }
+
+  /* 发色圆点 + 开关 */
+  .color-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .swatch {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: #f5e5ec;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .swatch .c {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.45);
+    flex: none;
+  }
+  .swatch.on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: #fff;
+  }
+  .toggles {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .toggle-chip {
+    flex: 1;
+    min-width: 96px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: #d8c2cc;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .toggle-chip.on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: #fff;
+  }
+
+  /* 滑杆 */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #f0dde5;
+    margin-top: 10px;
+  }
+  .slider-row:first-of-type { margin-top: 4px; }
+  .slider-row .lbl { width: 62px; flex: none; font-weight: 600; }
+  .slider-row input[type=range] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 6px;
+  }
+  .slider-row .val {
+    width: 36px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tip {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-top: 10px;
+    padding: 0 2px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <h1>🐱 CatGirl Filter 猫娘滤镜</h1>
+      <span class="badge">v2</span>
+    </div>
+    <div class="top-actions">
+      <button id="guideBtn" class="icon-btn active" type="button">辅助框: 开</button>
+      <button id="flipCamBtn" class="icon-btn" type="button" style="display:none">切换镜头</button>
+    </div>
+  </div>
+
+  <!-- 预览画布 -->
+  <div class="stage-wrap">
+    <canvas id="cv" width="720" height="960"></canvas>
+    <div class="stage-pill" id="stagePill">
+      <span class="dot" id="stageDot"></span>
+      <span id="stageText">示例猫模式 · 可直接拖动对准</span>
+    </div>
+    <div class="stage-right-tools">
+      <button id="resetPosBtn" class="fab-mini" type="button" title="重置头框与眼锚点">↺ 重置</button>
+    </div>
+  </div>
+
+  <div id="status">拖动椭圆移动、拖右下角缩放圆点调整大小、拖两颗粉色圆点对准猫眼（会自动跟随歪头角度）。</div>
+
+  <!-- 模式与输入 -->
+  <div class="card">
+    <div class="row">
+      <button id="uploadBtn" class="btn" type="button">📷 上传猫照片</button>
+      <button id="camBtn" class="btn ghost" type="button">🎥 打开摄像头</button>
+    </div>
+    <div class="row">
+      <button id="detectBtn" class="btn ai" type="button">✨ 自动识别猫头</button>
+      <button id="trackBtn" class="btn ghost" type="button" style="display:none">🎯 实时追踪: 关</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+
+  <!-- 风格预设 -->
+  <div class="card">
+    <div class="section-title">
+      <span>漫画风格预设</span>
+      <span id="presetHint" style="color:#ff9bb8;font-weight:600">甜妹 · 重腮红 + 爱心呆毛</span>
+    </div>
+    <div class="presets" id="presets">
+      <button data-p="sweet" class="preset-btn on" type="button">甜妹<small>重腮红·爱心</small></button>
+      <button data-p="cool" class="preset-btn" type="button">高冷<small>微蹙眉·撇嘴</small></button>
+      <button data-p="messy" class="preset-btn" type="button">凌乱<small>大卷发·!!</small></button>
+      <button data-p="pure" class="preset-btn" type="button">清纯<small>细碎发·淡妆</small></button>
+    </div>
+  </div>
+
+  <!-- 发色与开关 -->
+  <div class="card">
+    <div class="section-title"><span>发色与细节开关</span></div>
+    <div class="color-bar" id="colorBar">
+      <button class="swatch on" data-color="#f4eee8" type="button"><span class="c" style="background:#f4eee8"></span>银白</button>
+      <button class="swatch" data-color="#f5cb91" type="button"><span class="c" style="background:#f5cb91"></span>金色</button>
+      <button class="swatch" data-color="#928983" type="button"><span class="c" style="background:#928983"></span>灰黑</button>
+      <button class="swatch" data-color="#eab6c2" type="button"><span class="c" style="background:#eab6c2"></span>粉棕</button>
+      <button class="swatch" id="sampleColorBtn" type="button"><span class="c" id="sampledDot" style="background:conic-gradient(#ffd1dc,#ffe4b5,#c9c2be,#ffd1dc)"></span>吸取猫毛</button>
+    </div>
+    <div class="toggles">
+      <button id="doodleToggle" class="toggle-chip on" type="button">💖 情绪涂鸦: 开</button>
+      <button id="earCutToggle" class="toggle-chip on" type="button">🐱 猫耳穿出: 开</button>
+    </div>
+  </div>
+
+  <!-- 参数滑杆 -->
+  <div class="card">
+    <div class="section-title"><span>线稿参数微调</span></div>
+    <label class="slider-row">
+      <span class="lbl">发长</span>
+      <input type="range" id="hairLen" min="45" max="165" value="105">
+      <span class="val" id="hairLenVal">105</span>
+    </label>
+    <label class="slider-row">
+      <span class="lbl">发量</span>
+      <input type="range" id="hairAmt" min="30" max="140" value="85">
+      <span class="val" id="hairAmtVal">85</span>
+    </label>
+    <label class="slider-row">
+      <span class="lbl">腮红</span>
+      <input type="range" id="blush" min="0" max="100" value="78">
+      <span class="val" id="blushVal">78</span>
+    </label>
+    <label class="slider-row">
+      <span class="lbl">线条粗细</span>
+      <input type="range" id="lineW" min="1" max="4.5" step="0.25" value="2">
+      <span class="val" id="lineWVal">2.0</span>
+    </label>
+  </div>
+
+  <!-- 导出与录制 -->
+  <div class="card">
+    <div class="row">
+      <button id="saveBtn" class="btn" type="button">⬇ 导出高清 PNG</button>
+      <button id="recBtn" class="btn ghost" type="button">⏺ 录制视频</button>
+    </div>
+  </div>
+
+
+  <!-- AI 高保真图片版 -->
+  <div class="card" id="aiCard">
+    <div style="font-weight:700;margin-bottom:6px">✨ AI 高保真版（图片重绘）</div>
+    <div style="font-size:12px;opacity:.75;line-height:1.6;margin-bottom:10px">
+      用上面的「上传猫照片」选好照片，再点生成。AI 会保留猫的姿势、花色和背景，只重绘少女线稿长发、刘海、腮红和睫毛，融合度接近参考图。每张约 ¥0.2–0.3，费用从你自己的 API 账户扣。Key 只存在本机浏览器，不上传到别处。
+    </div>
+    <label style="display:block;font-size:13px;margin-bottom:8px">渠道
+      <select id="aiProvider" style="width:100%;margin-top:4px;padding:10px;border-radius:10px">
+        <option value="aihubmix">AIHubMix · Nano Banana 3（已有账户，约 $0.04/张）</option>
+        <option value="seedream">火山方舟 · Seedream 5.5（人民币，约 ¥0.18/张）</option>
+      </select>
+    </label>
+    <label style="display:block;font-size:13px;margin-bottom:8px">API Key
+      <input id="aiKey" type="password" placeholder="粘贴你的 API Key（只存本机）" style="width:100%;margin-top:4px;padding:10px;border-radius:10px;box-sizing:border-box">
+    </label>
+    <label style="display:block;font-size:13px;margin-bottom:10px">风格
+      <select id="aiStyle" style="width:100%;margin-top:4px;padding:10px;border-radius:10px">
+        <option value="sweet">甜妹 · 重腮红 + 爱心</option>
+        <option value="cool">高冷 · 半眯眼 + 撇嘴</option>
+        <option value="messy">凌乱 · 大乱发 + !!</option>
+        <option value="pure">清纯 · 细碎发 + 淡腮红</option>
+      </select>
+    </label>
+    <button id="aiGenBtn" class="btn" type="button" style="width:100%">✨ AI 生成猫娘图</button>
+    <div id="aiStatus" style="font-size:13px;margin-top:8px;min-height:18px"></div>
+    <img id="aiResult" alt="AI 生成结果" style="width:100%;border-radius:14px;margin-top:8px;display:none">
+    <button id="aiSaveBtn" class="btn ghost" type="button" style="width:100%;margin-top:8px;display:none">⬇ 下载 AI 图</button>
+  </div>
+
+  <div class="tip">
+    操作提示：上传照片后可点「自动识别猫头」快速定位（联网加载轻量视觉模型，断网或未检出时自动回退手动拖拽）。拖动两个粉色眼锚点可同步调整歪头角度；导出 PNG 和录制视频时会自动隐藏编辑辅助框。
+  </div>
+</div>
+
+<video id="video" playsinline muted hidden></video>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const W = 720, H = 960;
+
+  const video = document.getElementById('video');
+  const statusEl = document.getElementById('status');
+  const stageText = document.getElementById('stageText');
+  const stageDot = document.getElementById('stageDot');
+  const guideBtn = document.getElementById('guideBtn');
+  const flipCamBtn = document.getElementById('flipCamBtn');
+  const camBtn = document.getElementById('camBtn');
+  const detectBtn = document.getElementById('detectBtn');
+  const trackBtn = document.getElementById('trackBtn');
+  const recBtn = document.getElementById('recBtn');
+  const presetHint = document.getElementById('presetHint');
+  const doodleToggle = document.getElementById('doodleToggle');
+  const earCutToggle = document.getElementById('earCutToggle');
+
+  // 应用状态
+  let img = null;
+  let videoOn = false;
+  let facingMode = 'environment';
+  let currentStream = null;
+  let recording = false;
+  let recorder = null;
+  let chunks = [];
+  let showGuides = true;
+  let doodleOn = true;
+  let earCutOn = true;
+  let hairColor = '#f4eee8';
+
+  // 自动识别模型状态（懒加载 CDN，离线/失败时优雅回退）
+  let cocoModel = null;
+  let modelLoading = false;
+  let modelFailed = false;
+  let autoTrackOn = false;
+  let lastTrackMs = 0;
+  let trackingBusy = false;
+
+  // 默认猫头框与双眼锚点（画布坐标系 720x960）
+  const DEFAULT_HEAD = { x: 360, y: 410, rx: 188, ry: 164 };
+  const DEFAULT_EYES = [{ x: 286, y: 422 }, { x: 434, y: 422 }];
+  let head = { ...DEFAULT_HEAD };
+  let eyes = DEFAULT_EYES.map(e => ({ ...e }));
+
+  // 4 个漫画风格预设（对照参考拼图差异化精调）
+  const PRESETS = {
+    sweet: {
+      name: '甜妹',
+      hint: '甜妹 · 重腮红 + 爱心呆毛',
+      defaultBlush: 82,
+      blushBoost: 1.15,
+      blushStyle: 'warm',
+      doodle: 'heart',
+      mess: 0.55,
+      curl: 0.85,
+      lid: 0,
+      browStyle: 'soft',
+      pout: false,
+      ahoge: 'heart',
+      ahogeScale: 1.05,
+      bangDensity: 1.0,
+      flyawayCount: 8,
+      defaultDoodle: true
+    },
+    cool: {
+      name: '高冷',
+      hint: '高冷 · 微蹙眉 + 撇嘴线 + 阴影斜线',
+      defaultBlush: 52,
+      blushBoost: 0.72,
+      blushStyle: 'cool',
+      doodle: 'hash',
+      mess: 0.65,
+      curl: 0.55,
+      lid: 0.42,
+      browStyle: 'furrow',
+      pout: true,
+      ahoge: 'sleek',
+      ahogeScale: 0.75,
+      bangDensity: 1.08,
+      flyawayCount: 6,
+      defaultDoodle: true
+    },
+    messy: {
+      name: '凌乱',
+      hint: '凌乱 · 大波浪卷发 + 双呆毛 + 惊叹号',
+      defaultBlush: 60,
+      blushBoost: 0.88,
+      blushStyle: 'warm',
+      doodle: 'bang',
+      mess: 1.45,
+      curl: 1.4,
+      lid: 0.12,
+      browStyle: 'lively',
+      pout: false,
+      ahoge: 'double',
+      ahogeScale: 1.25,
+      bangDensity: 1.18,
+      flyawayCount: 15,
+      defaultDoodle: true
+    },
+    pure: {
+      name: '清纯',
+      hint: '清纯 · 轻盈空气刘海 + 淡腮红',
+      defaultBlush: 40,
+      blushBoost: 0.65,
+      blushStyle: 'peach',
+      doodle: 'sparkle',
+      mess: 0.25,
+      curl: 0.45,
+      lid: 0,
+      browStyle: 'gentle',
+      pout: false,
+      ahoge: 'curl',
+      ahogeScale: 0.85,
+      bangDensity: 0.72,
+      flyawayCount: 4,
+      defaultDoodle: false
+    }
+  };
+  let activePresetKey = 'sweet';
+  let preset = PRESETS.sweet;
+
+  // 稳定伪随机数（同一种子下发丝形态固定，绝不逐帧乱跳）
+  function makeRng(seed) {
+    let s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+
+  function hexToRgb(hex) {
+    const clean = hex.replace('#', '');
+    const n = parseInt(clean.length === 3
+      ? clean.split('').map(c => c + c).join('')
+      : clean, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgbaStr(hex, a) {
+    const { r, g, b } = hexToRgb(hex);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  function getParams() {
+    return {
+      len: +document.getElementById('hairLen').value / 100,
+      amt: +document.getElementById('hairAmt').value,
+      blush: +document.getElementById('blush').value / 100,
+      lw: +document.getElementById('lineW').value,
+      color: hairColor
+    };
+  }
+
+  // 计算猫头倾角（由左右眼锚点实时推导）
+  function getHeadTilt() {
+    const dx = eyes[1].x - eyes[0].x;
+    const dy = eyes[1].y - eyes[0].y;
+    const raw = Math.atan2(dy, dx);
+    // 限制极端角度，防止翻转导致绘制异常
+    return Math.max(-0.65, Math.min(0.65, raw));
+  }
+
+  // =========================================================================
+  // 核心绘制原语：G笔/针管笔渐细漫画线（解决 v1 等宽铁丝感的关键）
+  // =========================================================================
+  function evalCubic(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    const mt2 = mt * mt, t2 = t * t;
+    const x = mt2 * mt * p0.x + 3 * mt2 * t * p1.x + 3 * mt * t2 * p2.x + t2 * t * p3.x;
+    const y = mt2 * mt * p0.y + 3 * mt2 * t * p1.y + 3 * mt * t2 * p2.y + t2 * t * p3.y;
+    const tx = 3 * mt2 * (p1.x - p0.x) + 6 * mt * t * (p2.x - p1.x) + 3 * t2 * (p3.x - p2.x);
+    const ty = 3 * mt2 * (p1.y - p0.y) + 6 * mt * t * (p2.y - p1.y) + 3 * t2 * (p3.y - p2.y);
+    return { x, y, tx, ty };
+  }
+
+  /**
+   * 绘制带粗细变化的漫画笔触（支持：root-to-tip 渐细 / spindle 两头尖中段粗）
+   */
+  function drawTaperedCubic(c, p0, p1, p2, p3, maxW, fillStyle, profile = 'tip', steps = 16) {
+    const leftPts = [];
+    const rightPts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const pt = evalCubic(p0, p1, p2, p3, t);
+      const len = Math.hypot(pt.tx, pt.ty) || 1;
+      const nx = -pt.ty / len;
+      const ny = pt.tx / len;
+      let wFactor;
+      if (profile === 'spindle') {
+        wFactor = Math.pow(Math.sin(t * Math.PI), 0.72);
+      } else if (profile === 'rootTip') {
+        // 根部略细，前1/4最粗，发尾收成极细针尖
+        const rise = Math.min(1, t * 5.2);
+        const fall = Math.pow(Math.max(0, 1 - t), 0.88);
+        wFactor = rise * fall * 1.15;
+      } else {
+        // 'tip'：根部最粗，尾部收尖
+        wFactor = Math.pow(Math.max(0, 1 - t), 0.82);
+      }
+      const hw = Math.max(0.18, maxW * 0.5 * wFactor);
+      leftPts.push({ x: pt.x + nx * hw, y: pt.y + ny * hw });
+      rightPts.push({ x: pt.x - nx * hw, y: pt.y - ny * hw });
+    }
+    c.beginPath();
+    c.moveTo(leftPts[0].x, leftPts[0].y);
+    for (let i = 1; i < leftPts.length; i++) c.lineTo(leftPts[i].x, leftPts[i].y);
+    for (let i = rightPts.length - 1; i >= 0; i--) c.lineTo(rightPts[i].x, rightPts[i].y);
+    c.closePath();
+    c.fillStyle = fillStyle;
+    c.fill();
+  }
+
+  /**
+   * 绘制半透明毛色发束底带（双边渐细成发尾尖端，替代 v1 死板的月牙色块）
+   */
+  function drawHairClumpFill(c, p0, p1, p2, p3, width, colorHex, alpha) {
+    const steps = 14;
+    const leftPts = [];
+    const rightPts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const pt = evalCubic(p0, p1, p2, p3, t);
+      const len = Math.hypot(pt.tx, pt.ty) || 1;
+      const nx = -pt.ty / len;
+      const ny = pt.tx / len;
+      // 束状轮廓：中上饱满、发尾收尖
+      const env = Math.sin(Math.min(1, t * 1.02) * Math.PI) * Math.pow(1 - t * 0.55, 0.7);
+      const hw = width * 0.5 * env;
+      leftPts.push({ x: pt.x + nx * hw, y: pt.y + ny * hw });
+      rightPts.push({ x: pt.x - nx * hw, y: pt.y - ny * hw });
+    }
+    c.beginPath();
+    c.moveTo(leftPts[0].x, leftPts[0].y);
+    for (let i = 1; i < leftPts.length; i++) c.lineTo(leftPts[i].x, leftPts[i].y);
+    for (let i = rightPts.length - 1; i >= 0; i--) c.lineTo(rightPts[i].x, rightPts[i].y);
+    c.closePath();
+    const g = c.createLinearGradient(p0.x, p0.y, p3.x, p3.y);
+    g.addColorStop(0, rgbaStr(colorHex, alpha * 0.88));
+    g.addColorStop(0.65, rgbaStr(colorHex, alpha * 0.65));
+    g.addColorStop(1, rgbaStr(colorHex, alpha * 0.08));
+    c.fillStyle = g;
+    c.fill();
+  }
+
+  // =========================================================================
+  // 1. 两侧长发束 + 随形细发丝 + S型波浪与发尾打卷 + 猫耳穿出避让（对应参考图长发层次）
+  // =========================================================================
+  function drawSideLongHair(c, p, rx, ry, sway, rand) {
+    const clumpPairs = Math.max(6, Math.round(p.amt / 9.5));
+    const ink = (a) => `rgba(28, 22, 26, ${a})`;
+
+    // 柔光发冠过渡层（消除发根生硬截断感，让头发自然从猫头绒毛里长出来）
+    for (const side of [-1, 1]) {
+      const gx = side * rx * 0.52, gy = -ry * 0.58;
+      const g = c.createRadialGradient(gx, gy, rx * 0.08, gx, gy, rx * 0.65);
+      g.addColorStop(0, rgbaStr(p.color, 0.36));
+      g.addColorStop(1, rgbaStr(p.color, 0));
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(gx, gy, rx * 0.68, ry * 0.52, side * 0.35, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < clumpPairs; i++) {
+        const f = i / Math.max(1, clumpPairs - 1); // 0=外侧后层蓬松卷发, 1=内侧贴脸层次发
+        const r1 = rand(), r2 = rand(), r3 = rand(), r4 = rand();
+
+        // 沿头顶与耳后/耳前自然分布发根（开启猫耳穿出时，从耳外缘下方与耳内侧分流，绝不出现平齐截断）
+        let angle;
+        if (earCutOn) {
+          // 前 65% 走耳外侧自然垂落（角度 -28° 到 +18°），后 35% 走耳内侧前额衔接（-78° 到 -58°）
+          angle = f < 0.68
+            ? (-0.42 + (f / 0.68) * 0.68)
+            : (-1.38 + ((f - 0.68) / 0.32) * 0.36);
+        } else {
+          angle = -1.35 + f * 1.48;
+        }
+        const rootR = 0.92 + (r1 - 0.5) * 0.12;
+        const sx = side * Math.cos(angle) * rx * rootR;
+        const sy = Math.sin(angle) * ry * rootR;
+
+        const lenFactor = (0.68 + p.len * (0.72 + r2 * 0.68)) * (1.06 - f * 0.24);
+        const swayLocal = sway * (0.4 + lenFactor * 0.45);
+        const curlStrength = (0.7 + preset.curl * 0.72) * (0.75 + r3 * 0.5);
+
+        // 明显的 S 型波浪 + C 型发尾回卷（还原参考图蓬松波浪长发，告别直筒垂线）
+        const bulgeOut = side * rx * (0.28 + (1 - f) * 0.26 + r1 * 0.16) * curlStrength;
+        const c1x = sx + bulgeOut + swayLocal * 0.28;
+        const c1y = sy + ry * (0.46 + r2 * 0.26);
+
+        // 中下段先向内轻收或外翻，形成真实 S 波浪
+        const waveSign = (i % 2 === 0 ? -1 : 0.75);
+        const c2x = side * rx * (0.86 + (1 - f) * 0.36) + side * waveSign * rx * 0.34 * curlStrength + swayLocal * 0.75;
+        const c2y = ry * (0.22 + lenFactor * 0.62);
+
+        // 发尾灵动打卷（内扣包脸或轻盈外翘）
+        const tipHook = (i % 3 === 0 ? 1 : -1) * side * rx * (0.22 + r4 * 0.26) * curlStrength;
+        const ex = side * rx * (0.74 + (1 - f) * 0.32) + tipHook + swayLocal;
+        const ey = ry * (0.32 + lenFactor * 0.98);
+
+        const p0 = { x: sx, y: sy };
+        const p1 = { x: c1x, y: c1y };
+        const p2 = { x: c2x, y: c2y };
+        const p3 = { x: ex, y: ey };
+
+        // (a) 半透明毛色发束底带（发根与发尾均渐细羽化）
+        const clumpW = rx * (0.16 + (1 - f) * 0.08) * (0.85 + r1 * 0.3);
+        drawHairClumpFill(c, p0, p1, p2, p3, clumpW, p.color, 0.48);
+
+        // (b) 主轮廓线（spindle 两头收尖，彻底消除发根平头切口感）
+        drawTaperedCubic(c, p0, p1, p2, p3, p.lw * (0.92 + r2 * 0.42), ink(0.84), 'spindle', 20);
+
+        // (c) 同束内 2~3 条顺势随形细丝（略微错开，发尾轻微散开打卷）
+        const subCount = p.amt > 95 ? 3 : 2;
+        for (let k = 0; k < subCount; k++) {
+          const off = (k - (subCount - 1) / 2) * clumpW * 0.36;
+          const tailCurl = (k - 0.5) * rx * 0.09 * (0.7 + preset.mess * 0.55);
+          const sp0 = { x: sx + off * 0.3, y: sy + (k - 0.5) * 8 };
+          const sp1 = { x: c1x + off * 0.85, y: c1y + (rand() - 0.5) * 16 };
+          const sp2 = { x: c2x + off * 0.7, y: c2y + (rand() - 0.5) * 18 };
+          const sp3 = { x: ex + tailCurl, y: ey + (rand() - 0.5) * 24 };
+          drawTaperedCubic(
+            c, sp0, sp1, sp2, sp3,
+            p.lw * (0.46 + rand() * 0.26),
+            ink(0.52 + rand() * 0.32),
+            'spindle', 16
+          );
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 2. 碎刘海 + 眉心垂落发缕 + 鬓角包脸碎发（对应参考图蓬松空气碎刘海）
+  // =========================================================================
+  function drawWispyBangs(c, p, rx, ry, sway, rand) {
+    const ink = (a) => `rgba(28, 22, 26, ${a})`;
+    const crownX = (rand() - 0.5) * rx * 0.06;
+    const crownY = -ry * 0.96;
+
+    // 7~10 组放射状空气碎刘海簇（均匀覆盖额头并自然留出空气缝隙）
+    const clusterCount = Math.max(7, Math.round(8 * preset.bangDensity + (p.amt - 80) / 40));
+    for (let i = 0; i < clusterCount; i++) {
+      const f = clusterCount === 1 ? 0.5 : i / (clusterCount - 1);
+      const spread = (f - 0.5) * 2; // -1 ~ +1
+      const absS = Math.abs(spread);
+      const isCenter = absS < 0.22;
+
+      const sx = crownX + spread * rx * 0.28;
+      const sy = crownY + absS * absS * ry * 0.14;
+
+      // 额前弧形长度：两侧微包眼角、眉心 1~2 缕略长垂向鼻梁上方
+      const baseDrop = ry * (0.48 + (1 - absS) * 0.14);
+      const drop = isCenter
+        ? baseDrop + ry * (0.14 + rand() * 0.12)
+        : baseDrop + (absS > 0.65 ? ry * 0.16 : 0) + (rand() - 0.5) * ry * 0.09;
+
+      const ex = spread * rx * 0.68 + sway * 0.2 + (rand() - 0.5) * rx * 0.07 * preset.mess;
+      const ey = sy + drop;
+
+      // 向内微扣的空气刘海弧度
+      const archX = spread * rx * (0.14 + absS * 0.12);
+      const p0 = { x: sx, y: sy };
+      const p1 = { x: sx + archX, y: sy + drop * 0.34 };
+      const p2 = { x: ex + spread * rx * 0.06, y: ey - drop * 0.26 };
+      const p3 = { x: ex - spread * rx * 0.04, y: ey };
+
+      const bw = rx * (isCenter ? 0.075 : 0.098);
+      drawHairClumpFill(c, p0, p1, p2, p3, bw, p.color, 0.42);
+
+      const linesInCluster = isCenter ? 3 : 2;
+      for (let k = 0; k < linesInCluster; k++) {
+        const offset = (k - (linesInCluster - 1) / 2) * bw * 0.44;
+        drawTaperedCubic(
+          c,
+          { x: sx + offset * 0.7, y: sy },
+          { x: p1.x + offset * 0.85, y: p1.y },
+          { x: p2.x + offset * 0.32, y: p2.y },
+          { x: p3.x + offset * 0.05, y: p3.y + (k === 1 ? 6 : 0) },
+          p.lw * (k === 0 ? 0.82 : 0.5),
+          ink(k === 0 ? 0.86 : 0.62),
+          'spindle', 14
+        );
+      }
+    }
+
+    // 标志性「两眼之间垂落碎发」（参考图灵魂特征：2 缕极细长发丝轻拂眉心）
+    for (let m = 0; m < 2; m++) {
+      const dir = m === 0 ? -1 : 1;
+      const sx = crownX + dir * rx * 0.04;
+      const sy = crownY + ry * 0.02;
+      const ex = dir * rx * (0.03 + m * 0.04) + sway * 0.24;
+      const ey = -ry * 0.02 + m * ry * 0.08;
+      drawTaperedCubic(
+        c,
+        { x: sx, y: sy },
+        { x: sx + dir * rx * 0.08, y: sy + ry * 0.34 },
+        { x: ex - dir * rx * 0.05, y: ey - ry * 0.16 },
+        { x: ex, y: ey },
+        p.lw * 0.68,
+        ink(0.84),
+        'spindle', 14
+      );
+    }
+
+    // 两侧太阳穴向内轻包的「脸颊C型碎发」（修饰脸颊，柔和衔接刘海与长发）
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 3; k++) {
+        const sx = side * rx * (0.58 + k * 0.14);
+        const sy = -ry * (0.76 - k * 0.14);
+        const ex = side * rx * (0.56 + k * 0.12) - side * rx * 0.08 + sway * 0.3;
+        const ey = ry * (0.34 + k * 0.22);
+        drawTaperedCubic(
+          c,
+          { x: sx, y: sy },
+          { x: side * rx * (0.98 + k * 0.06), y: -ry * 0.14 },
+          { x: side * rx * (0.88 + k * 0.05), y: ry * 0.2 },
+          { x: ex, y: ey },
+          p.lw * (0.76 - k * 0.14),
+          ink(0.76 - k * 0.08),
+          'spindle', 14
+        );
+      }
+    }
+  }
+
+  // =========================================================================
+  // 3. 外圈飘逸乱发（Flyaways）+ 头顶呆毛（Ahoge）
+  // =========================================================================
+  function drawFlyawaysAndAhoge(c, p, rx, ry, sway, rand) {
+    const ink = (a) => `rgba(28, 22, 26, ${a})`;
+
+    // 飘逸细碎乱发（参考图空气感灵魂）
+    const count = Math.round(preset.flyawayCount * (0.65 + p.amt / 115));
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const zone = rand();
+      const sx = side * rx * (0.72 + zone * 0.28);
+      const sy = -ry * (0.48 - zone * 0.92);
+      const reach = rx * (0.28 + rand() * 0.38) * (0.72 + preset.mess * 0.48);
+      const ex = sx + side * reach + sway * (0.6 + rand() * 0.5);
+      const ey = sy + ry * (0.22 + rand() * 0.62 * p.len);
+      const c1x = sx + side * reach * (0.55 + rand() * 0.45);
+      const c1y = sy - ry * (0.14 - rand() * 0.32);
+      const c2x = ex + side * (rand() - 0.5) * rx * 0.34;
+      const c2y = ey - ry * (0.14 + rand() * 0.22);
+
+      drawTaperedCubic(
+        c,
+        { x: sx, y: sy }, { x: c1x, y: c1y }, { x: c2x, y: c2y }, { x: ex, y: ey },
+        p.lw * (0.4 + rand() * 0.25),
+        ink(0.52 + rand() * 0.3),
+        'spindle', 14
+      );
+    }
+
+    // 头顶呆毛（平滑一笔爱心 / 双翘呆毛 / 灵动小卷 / 利落单呆毛）
+    const ax = 0;
+    const ay = -ry * 0.94;
+    const s = (rx / 185) * preset.ahogeScale;
+    const asway = sway * 0.55;
+
+    if (preset.ahoge === 'heart') {
+      // 参考图左下图经典「圆润一笔爱心呆毛」
+      drawTaperedCubic(
+        c,
+        { x: ax, y: ay },
+        { x: ax - 32 * s + asway * 0.3, y: ay - 26 * s },
+        { x: ax - 54 * s + asway, y: ay - 88 * s },
+        { x: ax + asway, y: ay - 56 * s },
+        p.lw * 1.0, ink(0.9), 'spindle', 18
+      );
+      drawTaperedCubic(
+        c,
+        { x: ax + asway, y: ay - 56 * s },
+        { x: ax + 54 * s + asway, y: ay - 88 * s },
+        { x: ax + 34 * s + asway * 0.4, y: ay - 24 * s },
+        { x: ax + 3 * s, y: ay - 2 * s },
+        p.lw * 0.92, ink(0.88), 'tip', 18
+      );
+    } else if (preset.ahoge === 'double') {
+      drawTaperedCubic(
+        c,
+        { x: ax - 4 * s, y: ay },
+        { x: ax - 12 * s, y: ay - 78 * s },
+        { x: ax + 68 * s + asway, y: ay - 102 * s },
+        { x: ax + 78 * s + asway, y: ay - 38 * s },
+        p.lw * 1.12, ink(0.92), 'rootTip', 16
+      );
+      drawTaperedCubic(
+        c,
+        { x: ax + 6 * s, y: ay },
+        { x: ax - 36 * s + asway * 0.6, y: ay - 64 * s },
+        { x: ax - 76 * s + asway, y: ay - 62 * s },
+        { x: ax - 64 * s + asway, y: ay - 18 * s },
+        p.lw * 0.84, ink(0.84), 'rootTip', 14
+      );
+    } else if (preset.ahoge === 'sleek') {
+      drawTaperedCubic(
+        c,
+        { x: ax, y: ay },
+        { x: ax + 8 * s, y: ay - 48 * s },
+        { x: ax + 48 * s + asway, y: ay - 62 * s },
+        { x: ax + 64 * s + asway, y: ay - 34 * s },
+        p.lw * 0.92, ink(0.88), 'rootTip', 14
+      );
+    } else {
+      drawTaperedCubic(
+        c,
+        { x: ax, y: ay },
+        { x: ax - 10 * s, y: ay - 56 * s },
+        { x: ax + 54 * s + asway, y: ay - 72 * s },
+        { x: ax + 42 * s + asway, y: ay - 26 * s },
+        p.lw * 0.86, ink(0.88), 'rootTip', 16
+      );
+      drawTaperedCubic(
+        c,
+        { x: ax + 42 * s + asway, y: ay - 26 * s },
+        { x: ax + 34 * s + asway, y: ay - 8 * s },
+        { x: ax + 12 * s + asway * 0.5, y: ay - 12 * s },
+        { x: ax + 16 * s + asway * 0.5, y: ay - 28 * s },
+        p.lw * 0.6, ink(0.8), 'tip', 12
+      );
+    }
+  }
+
+  // =========================================================================
+  // 4. 腮红融合晕染 + 手绘斜线笔触（紧贴眼下，随歪头角度旋转）
+  // =========================================================================
+  function drawBlush(c, p, rx, ry, tilt, rand) {
+    if (p.blush <= 0.02) return;
+    const strength = Math.min(1.25, p.blush * preset.blushBoost);
+
+    for (let idx = 0; idx < 2; idx++) {
+      const e = eyes[idx];
+      const side = idx === 0 ? -1 : 1;
+
+      c.save();
+      c.translate(e.x, e.y);
+      c.rotate(tilt);
+
+      // 紧贴下眼睑外偏下（参考图腮红真实落点）
+      const bx = side * rx * 0.08;
+      const by = ry * 0.24;
+      const brx = rx * 0.27;
+      const bry = ry * 0.14;
+
+      // 多层柔和渐变晕染（边缘羽化融入猫毛）
+      const baseColor = preset.blushStyle === 'peach'
+        ? [255, 146, 152]
+        : preset.blushStyle === 'cool'
+          ? [235, 118, 148]
+          : [255, 108, 146];
+
+      c.save();
+      c.scale(1, bry / brx);
+      const g = c.createRadialGradient(bx, by * (brx / bry), 2, bx, by * (brx / bry), brx);
+      g.addColorStop(0, `rgba(${baseColor[0]},${baseColor[1]},${baseColor[2]},${0.44 * strength})`);
+      g.addColorStop(0.52, `rgba(${baseColor[0]},${baseColor[1]},${baseColor[2]},${0.22 * strength})`);
+      g.addColorStop(1, `rgba(${baseColor[0]},${baseColor[1]},${baseColor[2]},0)`);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(bx, by * (brx / bry), brx, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // 4~5 道极细两头尖斜线 ////（高冷预设用偏深灰紫漫画排线，甜妹用玫粉细线）
+      const lineCount = preset.blushStyle === 'cool' ? 5 : 4;
+      const hatchColor = preset.blushStyle === 'cool'
+        ? `rgba(68, 52, 62, ${0.62 * strength})`
+        : `rgba(225, 74, 118, ${0.72 * strength})`;
+
+      const span = brx * 1.05;
+      for (let i = 0; i < lineCount; i++) {
+        const f = i / Math.max(1, lineCount - 1) - 0.5;
+        const hx = bx + f * span + (rand() - 0.5) * 3;
+        const hLen = bry * (0.85 + Math.cos(f * Math.PI) * 0.35);
+        const slant = brx * 0.16;
+        drawTaperedCubic(
+          c,
+          { x: hx + slant * 0.5, y: by - hLen * 0.55 },
+          { x: hx + slant * 0.15, y: by - hLen * 0.15 },
+          { x: hx - slant * 0.15, y: by + hLen * 0.2 },
+          { x: hx - slant * 0.5, y: by + hLen * 0.55 },
+          p.lw * 0.65,
+          hatchColor,
+          'spindle', 8
+        );
+      }
+
+      c.restore();
+    }
+  }
+
+  // =========================================================================
+  // 5. 眼线、上下睫毛、高光点、眉毛与高冷撇嘴（对应参考图精致眼妆）
+  // =========================================================================
+  function drawEyesAndBrows(c, p, rx, ry, tilt) {
+    const ink = (a) => `rgba(26, 20, 24, ${a})`;
+    const ew = rx * 0.21;
+    const eh = ry * 0.155;
+
+    for (let idx = 0; idx < 2; idx++) {
+      const e = eyes[idx];
+      const side = idx === 0 ? -1 : 1; // -1=左眼, +1=右眼
+
+      c.save();
+      c.translate(e.x, e.y);
+      c.rotate(tilt);
+
+      // (a) 流畅上眼线弧（眼头细、中段微粗、眼尾自然上挑小尖角）
+      const innerX = -side * ew * 0.92;
+      const outerX = side * ew * 1.16;
+      drawTaperedCubic(
+        c,
+        { x: innerX, y: -eh * 0.18 },
+        { x: -side * ew * 0.25, y: -eh * 1.05 },
+        { x: side * ew * 0.62, y: -eh * 1.02 },
+        { x: outerX, y: -eh * 0.42 },
+        p.lw * 1.45,
+        ink(0.94),
+        'spindle', 16
+      );
+
+      // 眼尾上挑小翅膀（猫眼少女感）
+      drawTaperedCubic(
+        c,
+        { x: side * ew * 0.85, y: -eh * 0.55 },
+        { x: side * ew * 1.15, y: -eh * 0.68 },
+        { x: side * ew * 1.28, y: -eh * 0.88 },
+        { x: side * ew * 1.38, y: -eh * 1.05 },
+        p.lw * 0.95,
+        ink(0.9),
+        'tip', 10
+      );
+
+      // (b) 上睫毛（3 根轻盈弯曲尖细睫毛，沿眼尾外侧展开）
+      for (let i = 0; i < 3; i++) {
+        const t = 0.45 + i * 0.24;
+        const bx = side * ew * (0.2 + t * 0.78);
+        const by = -eh * (0.94 - i * 0.14);
+        const lLen = rx * (0.068 + i * 0.016);
+        drawTaperedCubic(
+          c,
+          { x: bx, y: by },
+          { x: bx + side * lLen * 0.55, y: by - lLen * 0.48 },
+          { x: bx + side * lLen * 0.85, y: by - lLen * 0.72 },
+          { x: bx + side * lLen * 1.05, y: by - lLen * 0.88 },
+          p.lw * 0.72,
+          ink(0.88),
+          'tip', 8
+        );
+      }
+
+      // (c) 下睫毛（3 根极细短弯线，位于下眼睑外侧）
+      for (let i = 0; i < 3; i++) {
+        const bx = side * ew * (0.15 + i * 0.28);
+        const by = eh * (0.86 - i * 0.12);
+        const lLen = rx * 0.042;
+        drawTaperedCubic(
+          c,
+          { x: bx, y: by },
+          { x: bx + side * lLen * 0.35, y: by + lLen * 0.55 },
+          { x: bx + side * lLen * 0.6, y: by + lLen * 0.85 },
+          { x: bx + side * lLen * 0.78, y: by + lLen * 0.95 },
+          p.lw * 0.52,
+          ink(0.75),
+          'tip', 8
+        );
+      }
+
+      // (d) 高冷半眯上眼睑阴影线
+      if (preset.lid > 0) {
+        drawTaperedCubic(
+          c,
+          { x: -side * ew * 0.98, y: -eh * (0.25 + preset.lid * 0.35) },
+          { x: 0, y: -eh * (0.38 - preset.lid * 0.22) },
+          { x: side * ew * 0.65, y: -eh * (0.34 - preset.lid * 0.18) },
+          { x: side * ew * 1.08, y: -eh * (0.48 - preset.lid * 0.1) },
+          p.lw * 1.1,
+          ink(0.88),
+          'spindle', 12
+        );
+      }
+
+      // (e) 漫画瞳孔高光（主柔光点 + 副星点 + 极淡眼底月牙反光）
+      const hlX = -ew * 0.28;
+      const hlY = -eh * 0.32;
+      const hlR = Math.max(3.2, rx * 0.032);
+      const hg = c.createRadialGradient(hlX, hlY, hlR * 0.2, hlX, hlY, hlR * 1.45);
+      hg.addColorStop(0, 'rgba(255,255,255,0.96)');
+      hg.addColorStop(0.65, 'rgba(255,255,255,0.75)');
+      hg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = hg;
+      c.beginPath();
+      c.arc(hlX, hlY, hlR * 1.45, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = 'rgba(255,255,255,0.92)';
+      c.beginPath();
+      c.arc(ew * 0.28, eh * 0.28, Math.max(1.8, rx * 0.015), 0, Math.PI * 2);
+      c.fill();
+
+      // 眼底极淡反光月牙
+      c.strokeStyle = 'rgba(255,255,255,0.32)';
+      c.lineWidth = Math.max(1.5, rx * 0.012);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.arc(0, eh * 0.05, ew * 0.42, 0.25 * Math.PI, 0.75 * Math.PI);
+      c.stroke();
+
+      // (f) 眉毛（根据预设切换情绪弧度：柔弯 / 微蹙高冷 / 灵动上挑）
+      const browY = -eh * 1.85;
+      if (preset.browStyle === 'furrow') {
+        // 高冷微蹙眉：眉头下压、眉尾略扬
+        drawTaperedCubic(
+          c,
+          { x: -side * ew * 0.92, y: browY + eh * 0.42 },
+          { x: -side * ew * 0.2, y: browY + eh * 0.05 },
+          { x: side * ew * 0.45, y: browY - eh * 0.35 },
+          { x: side * ew * 1.02, y: browY - eh * 0.18 },
+          p.lw * 1.05, ink(0.84), 'spindle', 12
+        );
+      } else if (preset.browStyle === 'lively') {
+        drawTaperedCubic(
+          c,
+          { x: -side * ew * 0.85, y: browY + eh * 0.08 },
+          { x: -side * ew * 0.1, y: browY - eh * 0.55 },
+          { x: side * ew * 0.52, y: browY - eh * 0.42 },
+          { x: side * ew * 0.96, y: browY + eh * 0.15 },
+          p.lw * 0.95, ink(0.82), 'spindle', 12
+        );
+      } else {
+        drawTaperedCubic(
+          c,
+          { x: -side * ew * 0.82, y: browY + eh * 0.12 },
+          { x: 0, y: browY - eh * 0.36 },
+          { x: side * ew * 0.48, y: browY - eh * 0.28 },
+          { x: side * ew * 0.94, y: browY + eh * 0.18 },
+          p.lw * 0.88, ink(0.76), 'spindle', 12
+        );
+      }
+
+      c.restore();
+    }
+
+    // 高冷预设专属：娇嗔小撇嘴（参考图右上第 4 张）
+    if (preset.pout) {
+      const mx = (eyes[0].x + eyes[1].x) * 0.5;
+      const my = (eyes[0].y + eyes[1].y) * 0.5;
+      c.save();
+      c.translate(mx, my);
+      c.rotate(tilt);
+      const py = ry * 0.52;
+      drawTaperedCubic(
+        c,
+        { x: -rx * 0.1, y: py + ry * 0.04 },
+        { x: -rx * 0.03, y: py - ry * 0.04 },
+        { x: rx * 0.04, y: py - ry * 0.04 },
+        { x: rx * 0.11, y: py + ry * 0.05 },
+        p.lw * 0.95, ink(0.85), 'spindle', 10
+      );
+      c.restore();
+    }
+  }
+
+  // =========================================================================
+  // 6. 手绘漫画情绪涂鸦（空心粉晕爱心 / 漫画空心双三角 !! / 高冷 # / 闪光）
+  // =========================================================================
+  function drawSketchHeart(c, hx, hy, s, lw, pinkTint) {
+    c.save();
+    c.translate(hx, hy);
+    c.rotate(-0.14);
+    const trace = (scale) => {
+      c.beginPath();
+      c.moveTo(0, 15 * scale);
+      c.bezierCurveTo(-24 * scale, -4 * scale, -14 * scale, -26 * scale, 0, -10 * scale);
+      c.bezierCurveTo(14 * scale, -26 * scale, 24 * scale, -4 * scale, 0, 15 * scale);
+      c.closePath();
+    };
+    if (pinkTint) {
+      trace(s);
+      c.fillStyle = 'rgba(255, 130, 168, 0.22)';
+      c.fill();
+    }
+    trace(s);
+    c.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    c.lineWidth = lw * 1.9;
+    c.lineJoin = 'round';
+    c.stroke();
+
+    trace(s);
+    c.strokeStyle = 'rgba(32, 24, 28, 0.92)';
+    c.lineWidth = lw * 1.1;
+    c.stroke();
+    c.restore();
+  }
+
+  function drawDoodles(c, p, rx, ry, t) {
+    if (!doodleOn) return;
+    const bob = Math.sin(t / 700) * (videoOn ? 4 : 1.5);
+    const sUnit = rx / 185;
+    const dx = rx * 1.16;
+    const dy = -ry * 0.72 + bob;
+
+    if (preset.doodle === 'heart') {
+      drawSketchHeart(c, dx, dy, 1.02 * sUnit, p.lw, true);
+      drawSketchHeart(c, dx + 28 * sUnit, dy - 30 * sUnit, 0.62 * sUnit, p.lw * 0.9, true);
+      drawSketchHeart(c, -dx * 0.98, dy + ry * 0.16 - bob * 1.4, 0.78 * sUnit, p.lw * 0.95, true);
+    } else if (preset.doodle === 'bang') {
+      // 参考图左上图1 & 右下图8 标志性「漫画空心双警觉楔形」
+      c.save();
+      c.translate(-rx * 1.12, -ry * 0.56 + bob);
+      c.rotate(-0.48);
+      for (const [ox, oy, rot, sc] of [[0, 0, -0.15, 1], [26 * sUnit, -8 * sUnit, 0.22, 0.85]]) {
+        c.save();
+        c.translate(ox, oy);
+        c.rotate(rot);
+        c.beginPath();
+        c.moveTo(-7 * sUnit * sc, -26 * sUnit * sc);
+        c.lineTo(7 * sUnit * sc, -26 * sUnit * sc);
+        c.lineTo(1.5 * sUnit * sc, 10 * sUnit * sc);
+        c.lineTo(-1.5 * sUnit * sc, 10 * sUnit * sc);
+        c.closePath();
+        c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        c.fill();
+        c.strokeStyle = 'rgba(28, 22, 26, 0.94)';
+        c.lineWidth = p.lw * 1.15;
+        c.lineJoin = 'round';
+        c.stroke();
+        c.restore();
+      }
+      c.restore();
+    } else if (preset.doodle === 'hash') {
+      // 高冷漫画青筋 # 符号（带白边防深色背景吞线）
+      c.save();
+      c.translate(dx * 0.96, dy);
+      c.rotate(0.14);
+      const sz = 18 * sUnit;
+      const drawMark = (color, w) => {
+        c.strokeStyle = color;
+        c.lineWidth = w;
+        c.lineCap = 'round';
+        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          c.beginPath();
+          c.moveTo(sx * sz * 0.25, sy * sz);
+          c.quadraticCurveTo(sx * sz * 0.25, sy * sz * 0.25, sx * sz, sy * sz * 0.25);
+          c.stroke();
+        }
+      };
+      drawMark('rgba(255,255,255,0.75)', p.lw * 2.2);
+      drawMark('rgba(32,24,28,0.92)', p.lw * 1.15);
+      c.restore();
+    } else if (preset.doodle === 'sparkle') {
+      // 清纯轻盈四角星光
+      for (const [sx, sy, sc] of [[dx, dy, 1], [-dx * 0.92, dy + ry * 0.25, 0.72]]) {
+        c.save();
+        c.translate(sx, sy);
+        const r = 16 * sUnit * sc;
+        c.beginPath();
+        c.moveTo(0, -r);
+        c.quadraticCurveTo(0, 0, r * 0.85, 0);
+        c.quadraticCurveTo(0, 0, 0, r);
+        c.quadraticCurveTo(0, 0, -r * 0.85, 0);
+        c.quadraticCurveTo(0, 0, 0, -r);
+        c.fillStyle = 'rgba(255,255,255,0.88)';
+        c.fill();
+        c.strokeStyle = 'rgba(35,28,32,0.78)';
+        c.lineWidth = p.lw * 0.8;
+        c.stroke();
+        c.restore();
+      }
+    }
+  }
+
+  // =========================================================================
+  // 总特效合成管线
+  // =========================================================================
+  function drawEffect(c, t, forExport) {
+    const p = getParams();
+    const { x, y, rx, ry } = head;
+    const tilt = getHeadTilt();
+    const sway = Math.sin(t / 580) * (videoOn ? 8.5 : 2.2);
+    const rand = makeRng(202608);
+
+    // 1. 腮红（先贴合在猫脸上，处于发丝之下，融合感更真实）
+    drawBlush(c, p, rx, ry, tilt, makeRng(991));
+
+    // 2. 眼睛眼线、睫毛、高光与眉毛
+    drawEyesAndBrows(c, p, rx, ry, tilt);
+
+    // 3. 头发、碎刘海、呆毛、涂鸦（在猫头局部坐标系内随歪头角度旋转）
+    c.save();
+    c.translate(x, y);
+    c.rotate(tilt);
+
+    drawSideLongHair(c, p, rx, ry, sway, rand);
+    drawWispyBangs(c, p, rx, ry, sway, makeRng(733));
+    drawFlyawaysAndAhoge(c, p, rx, ry, sway, makeRng(419));
+    drawDoodles(c, p, rx, ry, t);
+
+    c.restore();
+
+    // 4. 编辑辅助手柄（导出 PNG 与录制视频时自动隐藏）
+    if (!forExport && showGuides && !recording) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(tilt);
+      c.setLineDash([8, 7]);
+      c.strokeStyle = 'rgba(255, 92, 138, 0.88)';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+
+      // 猫耳穿出参考提示虚线（仅辅助框可见）
+      if (earCutOn) {
+        c.strokeStyle = 'rgba(255, 210, 224, 0.45)';
+        c.lineWidth = 1.6;
+        for (const side of [-1, 1]) {
+          c.beginPath();
+          c.arc(side * rx * 0.64, -ry * 0.84, rx * 0.14, 0, Math.PI * 2);
+          c.stroke();
+        }
+      }
+      c.restore();
+
+      // 缩放手柄（右下角）
+      const hx = x + Math.cos(tilt) * rx * 0.74 - Math.sin(tilt) * ry * 0.74;
+      const hy = y + Math.sin(tilt) * rx * 0.74 + Math.cos(tilt) * ry * 0.74;
+      c.fillStyle = '#ff5c8a';
+      c.beginPath();
+      c.arc(hx, hy, 17, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#fff';
+      c.lineWidth = 2.5;
+      c.stroke();
+      // 矢量双向缩放箭头（避免部分系统字体缺失 ⤡ 显示方框）
+      c.strokeStyle = '#fff';
+      c.lineWidth = 2.4;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(hx - 6, hy - 6);
+      c.lineTo(hx + 6, hy + 6);
+      c.moveTo(hx - 6, hy - 1);
+      c.lineTo(hx - 6, hy - 6);
+      c.lineTo(hx - 1, hy - 6);
+      c.moveTo(hx + 6, hy + 1);
+      c.lineTo(hx + 6, hy + 6);
+      c.lineTo(hx + 1, hy + 6);
+      c.stroke();
+
+      // 左右眼锚点
+      for (let i = 0; i < eyes.length; i++) {
+        const e = eyes[i];
+        c.fillStyle = 'rgba(255, 92, 138, 0.9)';
+        c.beginPath();
+        c.arc(e.x, e.y, 13, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#fff';
+        c.lineWidth = 2;
+        c.stroke();
+        c.fillStyle = '#fff';
+        c.beginPath();
+        c.arc(e.x, e.y, 4, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+  }
+
+  // =========================================================================
+  // 底图绘制（摄像头 / 上传照片 / 升级版柔光示例小白猫）
+  // =========================================================================
+  function drawDemoCat(c) {
+    // 柔焦暖粉米白卧室背景
+    const bg = c.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#f3e5ea');
+    bg.addColorStop(0.55, '#e8d7df');
+    bg.addColorStop(1, '#d7c2cc');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    // 背景柔光圆斑
+    for (const [bx, by, br, a] of [[140, 170, 110, 0.25], [610, 220, 140, 0.2], [580, 740, 160, 0.18]]) {
+      const g = c.createRadialGradient(bx, by, 10, bx, by, br);
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(bx, by, br, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // 猫身毛绒剪影
+    const bodyG = c.createRadialGradient(360, 680, 30, 360, 740, 260);
+    bodyG.addColorStop(0, '#fffdf9');
+    bodyG.addColorStop(0.75, '#f2e8e2');
+    bodyG.addColorStop(1, '#dfd1ca');
+    c.fillStyle = bodyG;
+    c.beginPath();
+    c.ellipse(360, 745, 225, 240, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // 猫耳（穿出头发，立体渐变内耳）
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(360 + side * 155, 345);
+      c.quadraticCurveTo(360 + side * 195, 240, 360 + side * 172, 198);
+      c.quadraticCurveTo(360 + side * 112, 225, 360 + side * 66, 272);
+      c.closePath();
+      c.fillStyle = '#fcf8f4';
+      c.fill();
+
+      const earG = c.createLinearGradient(360 + side * 165, 215, 360 + side * 105, 315);
+      earG.addColorStop(0, '#f4bccb');
+      earG.addColorStop(1, '#f9dde5');
+      c.beginPath();
+      c.moveTo(360 + side * 145, 326);
+      c.quadraticCurveTo(360 + side * 172, 250, 360 + side * 158, 224);
+      c.quadraticCurveTo(360 + side * 118, 244, 360 + side * 88, 278);
+      c.closePath();
+      c.fillStyle = earG;
+      c.fill();
+    }
+
+    // 猫头绒毛立体底色
+    const headG = c.createRadialGradient(360, 390, 25, 360, 420, 215);
+    headG.addColorStop(0, '#ffffff');
+    headG.addColorStop(0.72, '#faf3ee');
+    headG.addColorStop(1, '#e7d9d3');
+    c.fillStyle = headG;
+    c.beginPath();
+    c.ellipse(360, 422, 196, 168, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // 淡灰虎斑额头微纹（增加真实感）
+    c.fillStyle = 'rgba(182, 166, 160, 0.22)';
+    for (const ox of [-22, 0, 22]) {
+      c.beginPath();
+      c.ellipse(360 + ox, 316, 8, 28, ox * 0.008, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // 写实玻璃感猫眼
+    for (const e of DEFAULT_EYES) {
+      c.fillStyle = '#3b2e33';
+      c.beginPath();
+      c.ellipse(e.x, e.y, 28, 30, 0, 0, Math.PI * 2);
+      c.fill();
+
+      const iris = c.createRadialGradient(e.x, e.y + 4, 4, e.x, e.y, 25);
+      iris.addColorStop(0, '#1e171b');
+      iris.addColorStop(0.55, '#59424b');
+      iris.addColorStop(0.92, '#8d6c75');
+      iris.addColorStop(1, '#3b2e33');
+      c.fillStyle = iris;
+      c.beginPath();
+      c.ellipse(e.x, e.y, 24, 26, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = '#151013';
+      c.beginPath();
+      c.ellipse(e.x, e.y, 11, 16, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // 粉色小鼻子与小猫嘴
+    c.fillStyle = '#ee91ab';
+    c.beginPath();
+    c.moveTo(347, 468);
+    c.quadraticCurveTo(360, 463, 373, 468);
+    c.quadraticCurveTo(368, 480, 360, 483);
+    c.quadraticCurveTo(352, 480, 347, 468);
+    c.fill();
+
+    c.strokeStyle = '#6c565e';
+    c.lineWidth = 2.6;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.arc(345, 489, 15, 0.14 * Math.PI, 0.86 * Math.PI);
+    c.stroke();
+    c.beginPath();
+    c.arc(375, 489, 15, 0.14 * Math.PI, 0.86 * Math.PI);
+    c.stroke();
+
+    c.fillStyle = 'rgba(116, 92, 104, 0.82)';
+    c.font = '600 22px -apple-system, "PingFang SC", sans-serif';
+    c.textAlign = 'center';
+    c.fillText('示例小白猫 · 上传你的猫照片体验真实融合', 360, 916);
+  }
+
+  function drawBase(c) {
+    if (videoOn && video.readyState >= 2) {
+      const s = Math.max(W / video.videoWidth, H / video.videoHeight);
+      c.drawImage(video, (W - video.videoWidth * s) / 2, (H - video.videoHeight * s) / 2, video.videoWidth * s, video.videoHeight * s);
+    } else if (img) {
+      const s = Math.max(W / img.width, H / img.height);
+      c.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s);
+    } else {
+      drawDemoCat(c);
+    }
+  }
+
+  // 主渲染循环
+  function frame(t) {
+    ctx.clearRect(0, 0, W, H);
+    drawBase(ctx);
+    drawEffect(ctx, t || 0, false);
+
+    // 摄像头模式下如开启实时追踪，节流运行猫头检测
+    if (videoOn && autoTrackOn && cocoModel && !trackingBusy && (t - lastTrackMs > 320)) {
+      lastTrackMs = t;
+      runCameraTrackStep();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // =========================================================================
+  // 自动猫头检测（懒加载 TF.js + COCO-SSD，失败时优雅兜底）
+  // =========================================================================
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('CDN 加载失败'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureDetector() {
+    if (cocoModel) return cocoModel;
+    if (modelLoading) return null;
+    modelLoading = true;
+    stageDot.className = 'dot busy';
+    stageText.textContent = '正在加载猫头识别模型…';
+    statusEl.textContent = '首次使用正在从 CDN 加载轻量识别模型（约数秒），期间可随时手动拖动…';
+    detectBtn.disabled = true;
+    try {
+      await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+      if (!window.cocoSsd) throw new Error('模型未初始化');
+      cocoModel = await window.cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      modelFailed = false;
+      return cocoModel;
+    } catch (err) {
+      modelFailed = true;
+      statusEl.textContent = '自动识别模型加载失败（可能离线或网络受限），已保留手动拖拽对准猫头。';
+      stageDot.className = 'dot';
+      stageText.textContent = videoOn ? '摄像头手动模式' : (img ? '照片手动模式' : '示例猫模式');
+      return null;
+    } finally {
+      modelLoading = false;
+      detectBtn.disabled = false;
+    }
+  }
+
+  // 将检测框（bbox: [x, y, w, h]）映射到猫头椭圆与双眼锚点
+  function applyCatBboxToHead(bbox, smooth = false) {
+    const [bx, by, bw, bh] = bbox;
+    const ratio = bh / Math.max(1, bw);
+    let targetX, targetY, targetRx, targetRy;
+
+    if (ratio > 1.25) {
+      // 竖向全身/半身坐姿猫：头部通常在框的上部中央
+      targetRx = Math.min(W * 0.36, bw * 0.38);
+      targetRy = targetRx * 0.88;
+      targetX = bx + bw * 0.5;
+      targetY = by + Math.min(bh * 0.30, targetRy * 1.12);
+    } else if (ratio < 0.78) {
+      // 横向趴卧猫：头部在框偏上中部
+      targetRy = Math.min(H * 0.28, bh * 0.42);
+      targetRx = targetRy * 1.12;
+      targetX = bx + bw * 0.5;
+      targetY = by + bh * 0.42;
+    } else {
+      // 近似正方形/大头特写猫：直接拟合头部
+      targetRx = Math.min(W * 0.42, bw * 0.44);
+      targetRy = Math.min(H * 0.34, bh * 0.40);
+      targetX = bx + bw * 0.5;
+      targetY = by + bh * 0.44;
+    }
+
+    targetRx = Math.max(70, Math.min(290, targetRx));
+    targetRy = Math.max(62, Math.min(260, targetRy));
+
+    const tEyes = [
+      { x: targetX - targetRx * 0.38, y: targetY + targetRy * 0.06 },
+      { x: targetX + targetRx * 0.38, y: targetY + targetRy * 0.06 }
+    ];
+
+    if (!smooth) {
+      head = { x: targetX, y: targetY, rx: targetRx, ry: targetRy };
+      eyes = tEyes;
+    } else {
+      const a = 0.28;
+      head.x += (targetX - head.x) * a;
+      head.y += (targetY - head.y) * a;
+      head.rx += (targetRx - head.rx) * a;
+      head.ry += (targetRy - head.ry) * a;
+      for (let i = 0; i < 2; i++) {
+        eyes[i].x += (tEyes[i].x - eyes[i].x) * a;
+        eyes[i].y += (tEyes[i].y - eyes[i].y) * a;
+      }
+    }
+  }
+
+  function renderCleanOffscreen() {
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    drawBase(off.getContext('2d'));
+    return off;
+  }
+
+  async function detectCatOnce(isAutoAfterUpload = false) {
+    const model = await ensureDetector();
+    if (!model) return;
+
+    stageDot.className = 'dot busy';
+    stageText.textContent = '正在定位猫头…';
+    try {
+      const cleanCanvas = renderCleanOffscreen();
+      const preds = await model.detect(cleanCanvas);
+      // 优先匹配 cat，其次 dog / teddy bear（部分近景大头猫会被误判为这两类）
+      const catPred = preds.find(p => p.class === 'cat' && p.score > 0.28)
+        || preds.find(p => (p.class === 'dog' || p.class === 'teddy bear') && p.score > 0.35);
+
+      if (catPred) {
+        applyCatBboxToHead(catPred.bbox, false);
+        const pct = Math.round(catPred.score * 100);
+        const label = catPred.class === 'cat' ? '猫头' : '宠物轮廓';
+        statusEl.textContent = `已自动定位${label}（置信度 ${pct}%），可继续微调椭圆与眼锚点。`;
+        stageDot.className = 'dot';
+        stageText.textContent = `已自动定位 · ${pct}%`;
+      } else {
+        if (!isAutoAfterUpload) {
+          statusEl.textContent = '未检测到明显猫头（示例图或特殊角度请直接手动拖动头框与眼锚点）。';
+        } else {
+          statusEl.textContent = '照片已载入；未自动检出猫头，请直接拖动椭圆与粉色眼点对准。';
+        }
+        stageDot.className = 'dot';
+        stageText.textContent = videoOn ? '摄像头手动模式' : (img ? '照片手动模式' : '示例猫模式');
+      }
+    } catch (err) {
+      statusEl.textContent = '识别出错，已切回手动拖拽定位。';
+      stageDot.className = 'dot';
+      stageText.textContent = '手动定位模式';
+    }
+  }
+
+  async function runCameraTrackStep() {
+    if (!videoOn || !cocoModel) return;
+    trackingBusy = true;
+    try {
+      const cleanCanvas = renderCleanOffscreen();
+      const preds = await cocoModel.detect(cleanCanvas);
+      const catPred = preds.find(p => p.class === 'cat' && p.score > 0.32)
+        || preds.find(p => (p.class === 'dog' || p.class === 'teddy bear') && p.score > 0.42);
+      if (catPred) {
+        applyCatBboxToHead(catPred.bbox, true);
+        stageText.textContent = '摄像头 · 实时追踪中';
+      }
+    } catch (_) {
+      // 忽略单帧异常
+    } finally {
+      trackingBusy = false;
+    }
+  }
+
+  // 自动吸取当前猫头区域毛色
+  function sampleCatFurColor() {
+    const off = renderCleanOffscreen();
+    const c = off.getContext('2d');
+    const sx = Math.max(8, Math.min(W - 8, Math.round(head.x)));
+    const sy = Math.max(8, Math.min(H - 8, Math.round(head.y - head.ry * 0.35)));
+    const data = c.getImageData(sx - 6, sy - 6, 12, 12).data;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+    }
+    r = Math.min(248, Math.round((r / n) * 1.08));
+    g = Math.min(248, Math.round((g / n) * 1.08));
+    b = Math.min(248, Math.round((b / n) * 1.08));
+    const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    hairColor = hex;
+    document.getElementById('sampledDot').style.background = hex;
+    document.querySelectorAll('#colorBar .swatch').forEach(x => x.classList.remove('on'));
+    document.getElementById('sampleColorBtn').classList.add('on');
+    statusEl.textContent = `已从猫头区域吸取毛色 ${hex.toUpperCase()}。`;
+  }
+
+  // =========================================================================
+  // 交互：拖拽头框 / 右下角缩放 / 左右眼锚点（联动旋转）
+  // =========================================================================
+  let drag = null;
+  function getCanvasPos(ev) {
+    const r = cv.getBoundingClientRect();
+    return {
+      x: (ev.clientX - r.left) * W / r.width,
+      y: (ev.clientY - r.top) * H / r.height
+    };
+  }
+
+  cv.addEventListener('pointerdown', ev => {
+    const p = getCanvasPos(ev);
+    cv.setPointerCapture(ev.pointerId);
+    const tilt = getHeadTilt();
+    const hx = head.x + Math.cos(tilt) * head.rx * 0.74 - Math.sin(tilt) * head.ry * 0.74;
+    const hy = head.y + Math.sin(tilt) * head.rx * 0.74 + Math.cos(tilt) * head.ry * 0.74;
+
+    if (showGuides && Math.hypot(p.x - hx, p.y - hy) < 42) {
+      drag = { type: 'scale', baseDist: Math.hypot(hx - head.x, hy - head.y) };
+    } else {
+      const ei = showGuides ? eyes.findIndex(e => Math.hypot(p.x - e.x, p.y - e.y) < 40) : -1;
+      if (ei >= 0) {
+        drag = { type: 'eye', i: ei };
+      } else {
+        drag = {
+          type: 'head',
+          dx: p.x - head.x,
+          dy: p.y - head.y,
+          edx: eyes.map(e => e.x - head.x),
+          edy: eyes.map(e => e.y - head.y)
+        };
+      }
+    }
+  });
+
+  cv.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const p = getCanvasPos(ev);
+    if (drag.type === 'head') {
+      head.x = p.x - drag.dx;
+      head.y = p.y - drag.dy;
+      eyes.forEach((e, i) => {
+        e.x = head.x + drag.edx[i];
+        e.y = head.y + drag.edy[i];
+      });
+    } else if (drag.type === 'eye') {
+      eyes[drag.i].x = p.x;
+      eyes[drag.i].y = p.y;
+    } else if (drag.type === 'scale') {
+      const curDist = Math.hypot(p.x - head.x, p.y - head.y);
+      const oldDist = Math.hypot(head.rx * 0.74, head.ry * 0.74) || 1;
+      const k = Math.max(0.4, Math.min(2.2, curDist / oldDist));
+      const newRx = Math.max(60, Math.min(340, head.rx * k));
+      const realK = newRx / head.rx;
+      eyes.forEach(e => {
+        e.x = head.x + (e.x - head.x) * realK;
+        e.y = head.y + (e.y - head.y) * realK;
+      });
+      head.rx *= realK;
+      head.ry *= realK;
+    }
+  });
+
+  cv.addEventListener('pointerup', () => { drag = null; });
+  cv.addEventListener('pointercancel', () => { drag = null; });
+
+  // =========================================================================
+  // 按钮与控件绑定
+  // =========================================================================
+  const fileInput = document.getElementById('file');
+  document.getElementById('uploadBtn').addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files[0];
+    if (!f) return;
+    stopCamera();
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = () => {
+      img = im;
+      stageDot.className = 'dot';
+      stageText.textContent = '已载入猫照片';
+      statusEl.textContent = '照片已载入！可点「自动识别猫头」或直接拖动头框与眼点。';
+      // 如果模型已就绪，上传后自动识别一次
+      if (cocoModel) detectCatOnce(true);
+    };
+    im.src = url;
+  });
+
+  function stopCamera() {
+    if (currentStream) {
+      currentStream.getTracks().forEach(t => t.stop());
+      currentStream = null;
+    }
+    videoOn = false;
+    autoTrackOn = false;
+    camBtn.textContent = '🎥 打开摄像头';
+    camBtn.classList.add('ghost');
+    camBtn.classList.remove('danger');
+    flipCamBtn.style.display = 'none';
+    trackBtn.style.display = 'none';
+    trackBtn.textContent = '🎯 实时追踪: 关';
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      statusEl.textContent = '当前浏览器或页面环境不支持摄像头，请改用「上传猫照片」。';
+      return;
+    }
+    stopCamera();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode, width: { ideal: 720 }, height: { ideal: 960 } },
+        audio: false
+      });
+      currentStream = stream;
+      video.srcObject = stream;
+      await video.play();
+      videoOn = true;
+      camBtn.textContent = '⏹ 关闭摄像头';
+      camBtn.classList.remove('ghost');
+      camBtn.classList.add('danger');
+      flipCamBtn.style.display = 'inline-block';
+      trackBtn.style.display = 'block';
+      stageDot.className = 'dot';
+      stageText.textContent = '摄像头实时特效中';
+      statusEl.textContent = '摄像头已开启，发丝会随画面轻摆；可拖动头框跟随或点「实时追踪」。';
+    } catch (err) {
+      statusEl.textContent = '摄像头打不开：请允许浏览器摄像头权限（需 HTTPS 环境），或改用「上传猫照片」。';
+    }
+  }
+
+  camBtn.addEventListener('click', () => {
+    if (videoOn) {
+      stopCamera();
+      stageText.textContent = img ? '照片模式' : '示例猫模式';
+      statusEl.textContent = '摄像头已关闭。';
+    } else {
+      startCamera();
+    }
+  });
+
+  flipCamBtn.addEventListener('click', () => {
+    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    if (videoOn) startCamera();
+  });
+
+  detectBtn.addEventListener('click', () => detectCatOnce(false));
+
+  trackBtn.addEventListener('click', async () => {
+    if (!autoTrackOn) {
+      const model = await ensureDetector();
+      if (!model) return;
+      autoTrackOn = true;
+      trackBtn.textContent = '🎯 实时追踪: 开';
+      trackBtn.classList.remove('ghost');
+      statusEl.textContent = '已开启实时猫头追踪（仍可随时手动拖动接管）。';
+    } else {
+      autoTrackOn = false;
+      trackBtn.textContent = '🎯 实时追踪: 关';
+      trackBtn.classList.add('ghost');
+      stageText.textContent = '摄像头手动模式';
+      statusEl.textContent = '已关闭实时追踪，切换为手动拖动模式。';
+    }
+  });
+
+  guideBtn.addEventListener('click', () => {
+    showGuides = !showGuides;
+    guideBtn.textContent = showGuides ? '辅助框: 开' : '辅助框: 关';
+    guideBtn.classList.toggle('active', showGuides);
+  });
+
+  document.getElementById('resetPosBtn').addEventListener('click', () => {
+    head = { ...DEFAULT_HEAD };
+    eyes = DEFAULT_EYES.map(e => ({ ...e }));
+    statusEl.textContent = '已重置头框与双眼锚点位置。';
+  });
+
+  // 4 个预设切换
+  document.getElementById('presets').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-p]');
+    if (!b) return;
+    activePresetKey = b.dataset.p;
+    preset = PRESETS[activePresetKey];
+    document.querySelectorAll('#presets .preset-btn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    presetHint.textContent = preset.hint;
+
+    // 同步切换预设推荐的腮红浓度与涂鸦状态
+    const blushSlider = document.getElementById('blush');
+    blushSlider.value = preset.defaultBlush;
+    document.getElementById('blushVal').textContent = preset.defaultBlush;
+    doodleOn = preset.defaultDoodle;
+    doodleToggle.classList.toggle('on', doodleOn);
+    doodleToggle.textContent = doodleOn ? '💖 情绪涂鸦: 开' : '💖 情绪涂鸦: 关';
+  });
+
+  // 发色切换与吸色
+  document.getElementById('colorBar').addEventListener('click', ev => {
+    const b = ev.target.closest('.swatch');
+    if (!b) return;
+    if (b.id === 'sampleColorBtn') {
+      sampleCatFurColor();
+      return;
+    }
+    hairColor = b.dataset.color;
+    document.querySelectorAll('#colorBar .swatch').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+  });
+
+  doodleToggle.addEventListener('click', () => {
+    doodleOn = !doodleOn;
+    doodleToggle.classList.toggle('on', doodleOn);
+    doodleToggle.textContent = doodleOn ? '💖 情绪涂鸦: 开' : '💖 情绪涂鸦: 关';
+  });
+
+  earCutToggle.addEventListener('click', () => {
+    earCutOn = !earCutOn;
+    earCutToggle.classList.toggle('on', earCutOn);
+    earCutToggle.textContent = earCutOn ? '🐱 猫耳穿出: 开' : '🐱 猫耳穿出: 关';
+  });
+
+  // 滑杆数值实时同步
+  for (const [id, valId, fmt] of [
+    ['hairLen', 'hairLenVal', v => v],
+    ['hairAmt', 'hairAmtVal', v => v],
+    ['blush', 'blushVal', v => v],
+    ['lineW', 'lineWVal', v => Number(v).toFixed(1)]
+  ]) {
+    const el = document.getElementById(id);
+    const out = document.getElementById(valId);
+    el.addEventListener('input', () => { out.textContent = fmt(el.value); });
+  }
+
+  // 导出 PNG（合成原图 + 线稿，自动隐藏编辑手柄）
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    const c = off.getContext('2d');
+    drawBase(c);
+    drawEffect(c, performance.now(), true);
+    const a = document.createElement('a');
+    a.download = `catgirl-${activePresetKey}-v2.png`;
+    a.href = off.toDataURL('image/png');
+    a.click();
+    statusEl.textContent = '高清 PNG 已导出（已自动隐藏辅助框）。';
+  });
+
+  // 录制视频（canvas.captureStream，录制时自动隐藏辅助框）
+  recBtn.addEventListener('click', () => {
+    if (!recording) {
+      if (!window.MediaRecorder || !cv.captureStream) {
+        statusEl.textContent = '当前浏览器不支持视频录制，请换最新版 Chrome / Edge 试试。';
+        return;
+      }
+      chunks = [];
+      const stream = cv.captureStream(30);
+      const mimeTypes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+      const mimeType = mimeTypes.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+      try {
+        recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      } catch (e) {
+        recorder = new MediaRecorder(stream);
+      }
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const type = recorder.mimeType || 'video/webm';
+        const ext = type.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(chunks, { type });
+        const a = document.createElement('a');
+        a.download = `catgirl-${activePresetKey}-v2.${ext}`;
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        statusEl.textContent = `视频已下载（.${ext} 格式）。`;
+      };
+      recorder.start();
+      recording = true;
+      recBtn.textContent = '⏹ 停止并下载';
+      recBtn.classList.remove('ghost');
+      recBtn.classList.add('danger');
+      stageDot.className = 'dot rec';
+      stageText.textContent = '正在录制纯净画面…';
+      statusEl.textContent = '录制中（已自动隐藏辅助框），再次点击停止并下载。';
+    } else {
+      recorder.stop();
+      recording = false;
+      recBtn.textContent = '⏺ 录制视频';
+      recBtn.classList.remove('danger');
+      recBtn.classList.add('ghost');
+      stageDot.className = 'dot';
+      stageText.textContent = videoOn ? '摄像头实时特效中' : (img ? '照片模式' : '示例猫模式');
+    }
+  });
+})();
+</script>
+
+<script>
+// ===== AI 高保真图片版 =====
+(() => {
+  const $ = id => document.getElementById(id);
+  const providerEl=$('aiProvider'), keyEl=$('aiKey'), styleEl=$('aiStyle');
+  const statusEl=$('aiStatus'), resultEl=$('aiResult'), saveBtn=$('aiSaveBtn');
+  let photoDataUrl=null, resultDataUrl=null;
+  // 复用上方上传的照片
+  const fileInput=document.getElementById('file');
+  if(fileInput) fileInput.addEventListener('change',()=>{
+    const f=fileInput.files&&fileInput.files[0]; if(!f) return;
+    const r=new FileReader(); r.onload=()=>{photoDataUrl=r.result;
+      statusEl.textContent='照片已就绪，填好 Key 后点 AI 生成。';};
+    r.readAsDataURL(f);
+  });
+  // Key 本机保存（按渠道分开）
+  const loadKey=()=>{keyEl.value=localStorage.getItem('catgirl_key_'+providerEl.value)||'';};
+  providerEl.addEventListener('change',loadKey); loadKey();
+  keyEl.addEventListener('change',()=>localStorage.setItem('catgirl_key_'+providerEl.value,keyEl.value.trim()));
+  const BASE='Edit this cat photo into the popular Chinese "catgirl second-creation" (小猫二创) mixed-media style. Keep the exact same cat: same breed, fur color and markings, same pose, same facial expression, same background, same human hands and props, same photo composition and lighting. The cat must remain a real cat - do NOT turn it into a human girl, no human face, no human body. Only add a hand-drawn shoujo manga line-art layer on the cat head: long flowing girl hair drawn with many thin black ink strands (not a solid wig), wispy bangs covering the upper forehead with a few strands falling between the eyes, one ahoge cowlick on top, curled hair ends and a few flyaway strands; hair color matching the cat fur; cat ears poking out through the hair. Enlarge and brighten the eyes with sparkle highlights, upper eyeliner and delicate lower lashes, thin curved eyebrows under the bangs. Pink blush on both cheeks with 3-4 short diagonal blush hatch lines on each side. Soft cream-pink color grading. ';
+  const STYLES={
+    sweet:'Sweet style: heavy pink blush, big watery sparkling eyes, small hand-drawn hollow heart doodles beside the head.',
+    cool:'Cool tsundere style: half-lidded aloof eyes, a small pout line at the mouth corner, denser blush hatch lines, one small anger vein (#) doodle beside the head.',
+    messy:'Messy just-woke-up style: lots of wild flyaway hair strands, big ahoge, sleepy dazed eyes, hand-drawn "!!" doodle beside the head.',
+    pure:'Pure style: fewer, finer hair strands, light faint blush, clear gentle eyes, no doodles.'
+  };
+  async function genAIHubMix(key,prompt){
+    const [meta,b64]=photoDataUrl.split(',');
+    const mime=(meta.match(/data:([^;]+)/)||[])[1]||'image/jpeg';
+    const res=await fetch('https://aihubmix.com/gemini/v1beta/models/gemini-nano-banana-3:generateContent',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:b64}}]}],
+        generationConfig:{responseModalities:['TEXT','IMAGE']}})
+    });
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error((data.error&&data.error.message)||('请求失败 HTTP '+res.status));
+    const parts=(((data.candidates||[])[0]||{}).content||{}).parts||[];
+    const imgPart=parts.find(p=>(p.inlineData||p.inline_data)&&!(p.thought));
+    if(!imgPart) throw new Error('模型没有返回图片，请重试一次');
+    const d=imgPart.inlineData||imgPart.inline_data;
+    return 'data:'+(d.mimeType||d.mime_type||'image/png')+';base64,'+d.data;
+  }
+  async function genSeedream(key,prompt){
+    const res=await fetch('https://ark.cn-beijing.volces.com/api/v3/images/generations',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:'doubao-seedream-5-5-261028',prompt:prompt,
+        image:photoDataUrl,size:'2K',response_format:'b64_json',watermark:false})
+    });
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error((data.error&&data.error.message)||('请求失败 HTTP '+res.status));
+    const item=(data.data||[])[0]||{};
+    if(item.b64_json) return 'data:image/png;base64,'+item.b64_json;
+    if(item.url) return item.url;
+    throw new Error('模型没有返回图片，请重试一次');
+  }
+  $('aiGenBtn').addEventListener('click',async()=>{
+    const key=keyEl.value.trim();
+    if(!photoDataUrl){statusEl.textContent='先点上方「上传猫照片」选一张猫照片。';return;}
+    if(!key){statusEl.textContent='先填 API Key（AIHubMix 或火山方舟控制台里创建）。';return;}
+    localStorage.setItem('catgirl_key_'+providerEl.value,key);
+    const btn=$('aiGenBtn'); btn.disabled=true; btn.textContent='生成中…约 20–60 秒';
+    statusEl.textContent='AI 正在重绘，请稍等，不要重复点击。';
+    try{
+      const prompt=BASE+STYLES[styleEl.value];
+      resultDataUrl = providerEl.value==='seedream' ? await genSeedream(key,prompt) : await genAIHubMix(key,prompt);
+      resultEl.src=resultDataUrl; resultEl.style.display='block'; saveBtn.style.display='block';
+      statusEl.textContent='生成好了。不满意可换风格再生成一张。';
+    }catch(e){
+      statusEl.textContent='生成失败：'+e.message+'（常见原因：Key 不对、余额不足、网络问题）';
+    }finally{btn.disabled=false;btn.textContent='✨ AI 生成猫娘图';}
+  });
+  saveBtn.addEventListener('click',()=>{
+    if(!resultDataUrl) return;
+    const a=document.createElement('a'); a.download='catgirl-ai.png'; a.href=resultDataUrl; a.click();
+  });
+})();
+</script>
+</body>
+</html>
