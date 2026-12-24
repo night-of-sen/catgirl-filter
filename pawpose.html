@@ -512,6 +512,27 @@
   //    每条包含：id, name(中文), cat(分类), en(英文提示词), art(SVG绘制类型), palette(配色)
   // =========================================================================
   const LIBS = {
+    line: {
+      name: '线条拟人装扮', short: '线条装扮',
+      items: [
+        { id:'l_sweet', name:'甜妹长发', cat:'线条拟人', en:'shoujo manga ink line-art long wavy hair, heart ahoge, thick winged eyeliner, pink blush hatch lines, hollow heart doodles, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'sweet', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_cool', name:'高冷直发', cat:'线条拟人', en:'tsundere manga ink line-art long straight hair, half-lidded winged eyeliner, furrowed brows, cheek hatch shading, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'cool', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_messy', name:'凌乱呆毛', cat:'线条拟人', en:'messy bedhead manga ink line-art wavy hair, wild flyaway strands, large double ahoge, exclamation doodles, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'messy', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_pure', name:'清纯碎发', cat:'线条拟人', en:'delicate pure shoujo manga fine ink hair strands, airy wispy bangs, soft peach blush hatches, sparkle accents, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'pure', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_twintail', name:'双马尾', cat:'线条拟人', en:'manga ink line-art twin tails with ribbon bows, wispy bangs, thick eyeliner, pink blush hatches, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'twintail', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_hime', name:'公主切', cat:'线条拟人', en:'manga ink line-art hime cut princess hairstyle, straight sidelocks, blunt bangs, elegant eyeliner, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'hime', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_wave', name:'大波浪卷', cat:'线条拟人', en:'manga ink line-art voluminous big wavy curls, glamorous eyeliner, blush hatches, sparkle doodles, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'wave', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_bun', name:'丸子头', cat:'线条拟人', en:'manga ink line-art double bun hairstyle, wispy bangs, curled side strands, cute blush hatches, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'bun', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_braid', name:'麻花辫', cat:'线条拟人', en:'manga ink line-art twin braids with ribbon bows, wispy bangs, soft eyeliner, blush hatches, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'braid', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_bob', name:'短发bob', cat:'线条拟人', en:'manga ink line-art short bob haircut, wispy bangs, ahoge, thick eyeliner, blush hatches, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'bob', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_wet', name:'湿发', cat:'线条拟人', en:'manga ink line-art wet-look stringy hair strands, dewy blush, water drop doodles, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'wet', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_wreath', name:'花环发', cat:'线条拟人', en:'manga ink line-art long wavy hair with flower wreath crown, soft eyeliner, blush hatches, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'wreath', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_catear', name:'猫耳发箍', cat:'线条拟人', en:'manga ink line-art long hair with lace cat-ear headband, paw doodles, blush hatches, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'catear', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_glasses', name:'眼镜娘', cat:'线条拟人', en:'manga ink line-art long wavy hair, round glasses drawn over eyes, blush hatches, sparkle doodles, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'glasses', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_mole', name:'泪痣', cat:'线条拟人', en:'manga ink line-art long wavy hair, beauty mark tear mole under eye, thick eyeliner, blush hatches, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'mole', pal:['#ffe6ef','#ff5c8a'] },
+        { id:'l_freckle', name:'雀斑', cat:'线条拟人', en:'manga ink line-art long wavy hair, cute freckles across cheeks, blush hatches, star doodles, cat ears poking through hair, keep the real cat photo unchanged underneath', art:'freckle', pal:['#ffe6ef','#ff5c8a'] }
+      ]
+    },
     pose: {
       name: '姿势库', short: '姿势',
       items: [
@@ -916,6 +937,7 @@
     const [bg, accent] = item.pal;
     let inner = '';
     if (libKey === 'pose') return `<div class="pose-guide"><img src="assets/pose-${item.id}.jpg" alt="${item.name}" loading="lazy"><svg viewBox="0 0 240 160" preserveAspectRatio="none"><ellipse cx="120" cy="52" rx="34" ry="30" fill="none" stroke="#ff5c8a" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.85"/><line x1="120" y1="82" x2="120" y2="148" stroke="#ff5c8a" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.7"/><line x1="86" y1="52" x2="154" y2="52" stroke="#ff5c8a" stroke-width="1" stroke-dasharray="3 4" opacity="0.55"/></svg><span class="pose-tip">对照你家猫的姿势选</span></div>`;
+    else if (libKey === 'line') return `<img src="assets/line-${item.id.slice(2)}.jpg" alt="${item.name}" loading="lazy">`;
     else if (libKey === 'outfit') return `<img src="assets/outfit-${item.id}.jpg" alt="${item.name}" loading="lazy">`;
     else if (libKey === 'scene') inner = svgSceneArt(item.art, accent);
     else inner = svgStyleArt(item.art, accent);
@@ -975,11 +997,12 @@
   }
 
   // 状态
-  let curLib = 'pose';
+  let curLib = 'line';
   let curCat = '全部';
   let onlyFav = false;
   let searchQuery = '';
   const sel = {
+    line: LIBS.line.items[0],
     pose: LIBS.pose.items[1],     // 歪头杀
     outfit: LIBS.outfit.items[0], // 甜妹猫娘线稿
     scene: LIBS.scene.items[0],   // 奶油柔光卧室
